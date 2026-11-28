@@ -96,6 +96,9 @@
   .ham span{width:22px;height:2px;background:#e8e8e2;border-radius:2px}
   .nav-login{font-size:.8rem;font-weight:700;color:#e8e8e2;border:1px solid rgba(255,255,255,.18);padding:.55rem .95rem;border-radius:4px;white-space:nowrap}
   .nav-login:hover{border-color:var(--acid);color:var(--acid)}
+  .nav-login-m{display:none}
+  .nav-login-m:hover{border-color:var(--acid);color:var(--acid)}
+  @media(max-width:860px){.nav-login-m{display:inline-flex;align-items:center;font-size:.78rem;font-weight:700;color:#e8e8e2;border:1px solid rgba(255,255,255,.18);padding:.45rem .8rem;border-radius:4px;white-space:nowrap;text-decoration:none}body.logged .nav-login-m{display:none}}
   .right-in{display:none;align-items:center;gap:.7rem}
   body.logged .right-out{display:none}
   body.logged .right-in{display:inline-flex}
@@ -318,6 +321,7 @@
         <a class="nav-cta" href="./registro.html">Registrate</a>
       </span>
       <span class="right-in"><a class="nav-account" href="./perfil.html"><span class="dot"></span>Mi perfil</a><a class="nav-logout" href="#" onclick="try{localStorage.removeItem('sb_token');localStorage.removeItem('sb_refresh')}catch(e){};location.reload();return false">Salir</a></span>
+      <a class="nav-login-m" href="./perfil.html">Ingresar</a>
       <button class="ham" aria-label="Menú" onclick="document.body.classList.toggle('mnav')"><span></span><span></span><span></span></button>
     </div>
   </nav>

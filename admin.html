@@ -333,6 +333,40 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 h1,h2,.h-title,.s-h2,.cta-h,.m-title,.sm-title,.gate-title,.sec-title,.hero-title,.page-title,.logo,article h1,article h2,article h3{font-family:'Anton',sans-serif}
 h1,h2,.h-title,.s-h2,.cta-h,.m-title,.sm-title,.gate-title,.sec-title,.hero-title,.page-title,.logo,article h1,article h2,article h3{font-weight:400}
 h1,h2{letter-spacing:-.01em}
+
+/* ===== SIDEBAR ADMIN (nav lateral) — agregado ===== */
+:root{--asbw:232px;--asbw-min:66px}
+.pth-left{display:flex;align-items:center;gap:.7rem;min-width:0}
+.asb{display:none;flex-direction:column}
+.asb-head{display:flex;align-items:center;justify-content:flex-end;padding:.45rem .55rem;border-bottom:1px solid #1a1a1a;min-height:42px}
+.asb-collapse{display:none;background:transparent;border:1px solid #242424;color:var(--muted);width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:.85rem;line-height:1}
+.asb-collapse:hover{border-color:var(--green);color:var(--green)}
+.asb-nav{display:flex;flex-direction:column;gap:.12rem;padding:.6rem .5rem}
+.asb-nav .tab{border:none;border-bottom:none;border-left:3px solid transparent;width:100%;justify-content:flex-start;text-align:left;padding:.68rem .8rem;border-radius:7px;gap:.6rem}
+.asb-nav .tab:hover{background:#141414;color:var(--white)}
+.asb-nav .tab.on{color:var(--green);background:#13160a;border-left-color:var(--green);border-bottom:none}
+.asb-nav .asb-ico{font-size:1rem;width:1.25rem;text-align:center;flex-shrink:0}
+.asb-nav .asb-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asb-tools{margin-top:auto;border-top:1px solid #1a1a1a;padding:.55rem .5rem .8rem;display:flex;flex-direction:column;gap:.28rem}
+.asb-tools .ta-group{display:block;font-size:.57rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#777;padding:.5rem .45rem .1rem}
+.asb-tools .btn-sm,.asb-tools .btn-logout{display:flex;align-items:center;width:100%;justify-content:flex-start;text-align:left;gap:.55rem;padding:.58rem .7rem;font-size:.72rem}
+.asb-tools .asb-ico{width:1.25rem;text-align:center;flex-shrink:0;display:inline-block}
+.asb-tools .asb-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1025px){
+  .asb{display:flex;position:fixed;top:56px;left:0;bottom:0;width:var(--asbw);background:var(--g1);border-right:1px solid #1a1a1a;z-index:40;overflow-y:auto;transition:width .18s}
+  .asb-collapse{display:inline-flex;align-items:center;justify-content:center}
+  .panel{padding-left:var(--asbw)}
+  body.asb-collapsed .asb{width:var(--asbw-min)}
+  body.asb-collapsed .panel{padding-left:var(--asbw-min)}
+  body.asb-collapsed .asb-head{justify-content:center}
+  body.asb-collapsed .asb-nav .tab{justify-content:center;padding:.68rem 0}
+  body.asb-collapsed .asb-nav .asb-label,body.asb-collapsed .asb-nav .tab-badge,body.asb-collapsed .asb-tools .asb-label,body.asb-collapsed .asb-tools .ta-group{display:none}
+  body.asb-collapsed .asb-tools .btn-sm,body.asb-collapsed .asb-tools .btn-logout{justify-content:center;padding:.58rem 0}
+}
+@media(max-width:1024px){
+  .asb{display:flex;position:fixed;top:0;left:0;bottom:0;width:min(82vw,300px);background:var(--g1);border-right:1px solid #222;z-index:950;overflow-y:auto;padding-top:56px;transform:translateX(-100%);transition:transform .2s}
+  body.amenu .asb{transform:none}
+}
 </style>
 </head>
 <body>
@@ -358,15 +392,47 @@ h1,h2{letter-spacing:-.01em}
 <!-- PANEL -->
 <div class="panel" id="panel">
   <div class="amenu-back" onclick="document.body.classList.remove('amenu')"></div>
+
+  <aside class="asb" id="asb">
+    <div class="asb-head"><button class="asb-collapse" id="asbCollapse" onclick="toggleAdminCollapse()" aria-label="Contraer menu" title="Contraer menu">⟨</button></div>
+    <nav class="asb-nav">
+      <button class="tab on" id="tabDashboard" onclick="switchTab('dashboard')"><span class="asb-ico">📊</span><span class="asb-label">Dashboard</span></button>
+      <button class="tab" id="tabCreators" onclick="switchTab('creators')"><span class="asb-ico">👥</span><span class="asb-label">Creators</span> <span class="tab-badge" id="badgeCreators">—</span></button>
+      <button class="tab" id="tabMarcas" onclick="switchTab('marcas')"><span class="asb-ico">🏢</span><span class="asb-label">Marcas</span> <span class="tab-badge" id="badgeMarcas">—</span></button>
+      <button class="tab" id="tabCampanias" onclick="switchTab('campanias')"><span class="asb-ico">📋</span><span class="asb-label">Campañas</span> <span class="tab-badge" id="badgeCampanias">—</span></button>
+      <button class="tab" id="tabResenas" onclick="switchTab('resenas')"><span class="asb-ico">⭐</span><span class="asb-label">Reseñas</span></button>
+      <button class="tab" id="tabComunicacion" onclick="switchTab('comunicacion')"><span class="asb-ico">✉</span><span class="asb-label">Emails</span></button>
+      <button class="tab" id="tabConfig" onclick="switchTab('config')"><span class="asb-ico">💲</span><span class="asb-label">Precios</span></button>
+      <button class="tab" id="tabLanding" onclick="switchTab('landing');loadLanding()"><span class="asb-ico">🖼️</span><span class="asb-label">Landing</span></button>
+      <button class="tab" id="tabInteresados" onclick="switchTab('interesados')"><span class="asb-ico">🧵</span><span class="asb-label">Lista de espera</span></button>
+    </nav>
+    <div class="asb-tools">
+      <button class="btn-sm" id="taRefresh" onclick="loadAll()"><span class="asb-ico">↻</span><span class="asb-label">Actualizar</span></button>
+      <div class="ta-group">Exportar datos</div>
+      <button class="btn-sm" onclick="exportCreatorsCSV()"><span class="asb-ico">⬇</span><span class="asb-label">CSV creadores</span></button>
+      <button class="btn-sm" onclick="exportMarcasCSV()"><span class="asb-ico">⬇</span><span class="asb-label">CSV marcas</span></button>
+      <button class="btn-sm" onclick="exportVentasCSV()"><span class="asb-ico">⬇</span><span class="asb-label">CSV ventas</span></button>
+      <button class="btn-sm" onclick="exportPostulacionesCSV()"><span class="asb-ico">⬇</span><span class="asb-label">CSV postulaciones</span></button>
+      <div class="ta-group">Mantenimiento</div>
+      <button class="btn-sm" onclick="backfillCuentas()"><span class="asb-ico">🔑</span><span class="asb-label">Recuperar accesos</span></button>
+      <button class="btn-sm" onclick="limpiarHuerfanas()"><span class="asb-ico">🧹</span><span class="asb-label">Limpiar cuentas huérfanas</span></button>
+      <button class="btn-sm" onclick="recordarPortfolio()"><span class="asb-ico">📎</span><span class="asb-label">Recordar portfolio</span></button>
+      <button class="btn-sm" onclick="abrirEnvioMasivo()"><span class="asb-ico">✉</span><span class="asb-label">Envío masivo</span></button>
+      <button class="btn-logout ta-logout" onclick="doLogout()"><span class="asb-ico">⏏</span><span class="asb-label">Cerrar sesión</span></button>
+    </div>
+  </aside>
+
   <div class="panel-top">
     <div class="panel-top-head">
+      <div class="pth-left">
+      <button class="hamb" id="hambBtn" onclick="toggleAdminMenu()" aria-label="Menú">☰</button>
       <div>
         <div class="panel-title">Panel <span>TRAMA.</span></div>
         <div class="panel-meta" id="panelMeta">Cargando...</div>
       </div>
+      </div>
       <div style="display:flex;align-items:center;gap:.6rem;flex-shrink:0">
       <button class="hdr-ic" id="hdrRefresh" onclick="loadAll()" aria-label="Actualizar">↻</button>
-      <button class="hamb" id="hambBtn" onclick="toggleAdminMenu()" aria-label="Menú">☰</button>
       <div class="notif-wrap" style="position:relative">
         <button class="notif-bell" id="notifBell" onclick="toggleAdminNotif()" aria-label="Notificaciones">🔔<span class="notif-dot" id="notifDot" style="display:none"></span></button>
         <div class="notif-panel" id="notifPanel">
@@ -376,34 +442,8 @@ h1,h2{letter-spacing:-.01em}
       </div>
       </div>
     </div>
-    <div class="top-actions">
-      <button class="btn-sm" id="taRefresh" onclick="loadAll()">↻ Actualizar</button>
-      <div class="ta-group">Exportar datos</div>
-      <button class="btn-sm" onclick="exportCreatorsCSV()">⬇ CSV creadores</button>
-      <button class="btn-sm" onclick="exportMarcasCSV()">⬇ CSV marcas</button>
-      <button class="btn-sm" onclick="exportVentasCSV()">⬇ CSV ventas</button>
-      <button class="btn-sm" onclick="exportPostulacionesCSV()">⬇ CSV postulaciones</button>
-      <div class="ta-group">Mantenimiento</div>
-      <button class="btn-sm" onclick="backfillCuentas()">🔑 Recuperar accesos</button>
-      <button class="btn-sm" onclick="limpiarHuerfanas()">🧹 Limpiar cuentas huérfanas</button>
-      <button class="btn-sm" onclick="recordarPortfolio()">📎 Recordar portfolio</button>
-      <button class="btn-sm" onclick="abrirEnvioMasivo()">✉ Envío masivo</button>
-      <button class="btn-logout ta-logout" onclick="doLogout()">Cerrar sesión</button>
-    </div>
   </div>
 
-  <!-- TABS -->
-  <div class="tabs">
-    <button class="tab on" id="tabDashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
-    <button class="tab" id="tabCreators" onclick="switchTab('creators')">👥 Creators <span class="tab-badge" id="badgeCreators">—</span></button>
-    <button class="tab" id="tabMarcas" onclick="switchTab('marcas')">🏢 Marcas <span class="tab-badge" id="badgeMarcas">—</span></button>
-    <button class="tab" id="tabCampanias" onclick="switchTab('campanias')">📋 Campañas <span class="tab-badge" id="badgeCampanias">—</span></button>
-    <button class="tab" id="tabResenas" onclick="switchTab('resenas')">⭐ Reseñas</button>
-    <button class="tab" id="tabComunicacion" onclick="switchTab('comunicacion')">✉ Emails</button>
-    <button class="tab" id="tabConfig" onclick="switchTab('config')">💲 Precios</button>
-    <button class="tab" id="tabLanding" onclick="switchTab('landing');loadLanding()">🖼️ Landing</button>
-    <button class="tab" id="tabInteresados" onclick="switchTab('interesados')">🧵 Lista de espera</button>
-  </div>
 
   <!-- ══ VISTA DASHBOARD ══ -->
   <div class="tab-view on" id="viewDashboard">
@@ -1236,6 +1276,12 @@ async function enviarMasivo(){
 }
 
 function toggleAdminMenu(){ document.body.classList.toggle('amenu'); }
+function toggleAdminCollapse(){
+  var c=document.body.classList.toggle('asb-collapsed');
+  try{localStorage.setItem('trama_admin_sb', c?'1':'0');}catch(_){}
+  var b=document.getElementById('asbCollapse'); if(b) b.textContent=c?'⟩':'⟨';
+}
+(function(){try{if(localStorage.getItem('trama_admin_sb')==='1'){document.body.classList.add('asb-collapsed');var b=document.getElementById('asbCollapse'); if(b) b.textContent='⟩';}}catch(_){}})();
 function switchTab(t){
   currentTab = t;
   document.body.classList.remove('amenu');
@@ -2183,7 +2229,7 @@ function showToast(msg,type='ok'){
 document.addEventListener('click',function(e){
   if(!document.body.classList.contains('amenu'))return;
   if(e.target.closest('#hambBtn'))return;
-  var inMenu=e.target.closest('.top-actions');
+  var inMenu=e.target.closest('.asb');
   if(inMenu && !e.target.closest('button'))return;
   document.body.classList.remove('amenu');
 });

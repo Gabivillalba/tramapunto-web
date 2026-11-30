@@ -602,8 +602,14 @@ async function submitForm(){
     }
 
     // ── 2) Foto (opcional) ──
+    // La foto NO debe bloquear el registro: si la subida falla, seguimos sin foto
+    // y guardamos el perfil igual. Evita cuentas de Auth huérfanas (sin fila en creators).
     let avatar_url=null;
-    if(avatarFile){btn.textContent='Subiendo foto...';avatar_url=await uploadAvatar(email, token)}
+    if(avatarFile){
+      btn.textContent='Subiendo foto...';
+      try{ avatar_url=await uploadAvatar(email, token); }
+      catch(_){ avatar_url=null; showToast('No se pudo subir la foto — la podés agregar después desde tu perfil','err'); }
+    }
 
     // ── 2b) Videos de muestra (opcional) ──
     let videos=[];

@@ -183,7 +183,7 @@ h1,h2{letter-spacing:-.01em}
     <!-- PASO 1: TU MARCA -->
     <div class="form-sec active" id="s0">
       <div class="fs-title">Tu marca</div>
-      <div class="fs-sub">Creás tu cuenta de marca para seguir las postulaciones desde tu panel. Es gratis.</div>
+      <div class="fs-sub" id="s0-sub">Creás tu cuenta de marca para seguir las postulaciones desde tu panel. Es gratis.</div>
       <div class="fg" id="fg-marca"><label>Nombre de la marca<span class="req">*</span></label><input type="text" id="c-marca" placeholder="¿Cómo se llama tu marca?"><div class="err-msg">Campo requerido</div></div>
       <div class="fg" id="fg-email"><label>Email de contacto<span class="req">*</span></label><input type="email" id="c-email" placeholder="tu@marca.com"><div class="err-msg">Email inválido</div></div>
       <div class="fg" id="fg-pass"><label>Contraseña<span class="req">*</span></label><span class="pw"><input type="password" id="c-pass" placeholder="Mínimo 8 caracteres"><button type="button" class="pw-eye" onclick="togglePass(this)" tabindex="-1">👁</button></span><div class="hint">Con este email y contraseña entrás a tu panel a ver las postulaciones.</div><div class="err-msg">Mínimo 8 caracteres</div></div>
@@ -309,6 +309,38 @@ const STEPS=4;
 let step=0;
 let selTipo=null;
 let selFormatos=[];
+let SESION=null; // marca ya logueada: si hay sesión válida, se saltea el alta de cuenta
+
+// ── SESIÓN: si la marca ya está logueada, reusamos su cuenta y salteamos el alta ──
+async function detectarSesion(){
+  let token=null;
+  try{ token=localStorage.getItem('sb_token'); }catch(_){}
+  if(!token) return;
+  let data=null;
+  try{
+    const r=await fetch('/api/mi-perfil?como=marca',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+      body:'{}'
+    });
+    if(r.ok) data=await r.json();
+  }catch(_){}
+  // Solo entra en "modo logueada" si el token es válido y la cuenta es una marca.
+  if(!data || data.type!=='marca' || !data.profile) return;
+  const p=data.profile;
+  SESION={token, email:p.email};
+  // Precargar datos que ya tenemos
+  const nom=p.nombre_marca||p.nombre||'';
+  if(nom) document.getElementById('c-marca').value=nom;
+  const em=document.getElementById('c-email');
+  if(em){ em.value=p.email||''; em.readOnly=true; em.style.opacity='.65'; }
+  if(p.tel) document.getElementById('c-tel').value=p.tel;
+  // Ocultar el alta de cuenta: ya la tiene
+  ['fg-pass','fg-pass2'].forEach(id=>{const el=document.getElementById(id); if(el) el.style.display='none';});
+  const sub=document.getElementById('s0-sub');
+  if(sub) sub.textContent='Estás logueada como '+(p.email||'tu cuenta')+'. Confirmá los datos y armá la campaña.';
+}
+detectarSesion();
 
 // ── TIPO DE CAMPAÑA ──
 document.querySelectorAll('#tipoGrid .tc-card').forEach(card=>{
@@ -366,8 +398,10 @@ function validate(s){
     bad = markErr('fg-marca', !document.getElementById('c-marca').value.trim()) || bad;
     const email=document.getElementById('c-email').value.trim();
     bad = markErr('fg-email', !/\S+@\S+\.\S+/.test(email)) || bad;
-    bad = markErr('fg-pass', document.getElementById('c-pass').value.length<8) || bad;
-    bad = markErr('fg-pass2', document.getElementById('c-pass').value !== document.getElementById('c-pass2').value) || bad;
+    if(!SESION){
+      bad = markErr('fg-pass', document.getElementById('c-pass').value.length<8) || bad;
+      bad = markErr('fg-pass2', document.getElementById('c-pass').value !== document.getElementById('c-pass2').value) || bad;
+    }
   }
   if(s===1){
     if(!selTipo){document.getElementById('err-tipo').style.display='block';bad=true;}
@@ -436,12 +470,14 @@ async function crearSesionMarca(email, pass){
 async function submitCampania(){
   if(!document.getElementById('chkTerms').checked){showToast('Aceptá los términos para continuar','err');return}
   const btn=document.getElementById('btnSubmit');
-  btn.disabled=true;btn.textContent='Creando tu cuenta...';
   const g=id=>document.getElementById(id).value.trim();
-  const email=g('c-email'), pass=document.getElementById('c-pass').value;
+  const email = SESION ? SESION.email : g('c-email');
+  const pass = document.getElementById('c-pass').value;
+  btn.disabled=true;
+  btn.textContent = SESION ? 'Publicando campaña...' : 'Creando tu cuenta...';
   try{
-    // 1) Cuenta de la marca (login para su panel)
-    const ses = await crearSesionMarca(email, pass);
+    // 1) Sesión de la marca: si ya está logueada, la reusamos; si no, la creamos
+    const ses = SESION ? {token:SESION.token, nuevo:false} : await crearSesionMarca(email, pass);
 
     // 2) Si es cuenta nueva, crear su perfil de marca (para que tenga panel)
     if(ses && ses.nuevo){

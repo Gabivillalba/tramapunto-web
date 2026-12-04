@@ -102,6 +102,7 @@
   .right-in{display:none;align-items:center;gap:.7rem}
   body.logged .right-out{display:none}
   body.logged .right-in{display:inline-flex}
+  .m-only{display:none} /* ítems de cuenta que solo aparecen dentro del menú hamburguesa en mobile */
   .nav-account .dot{background:var(--creator)} /* lila = creator; lima para marca */
   .nav-logout{font-size:.76rem;color:var(--muted)}
   .nav-logout:hover{color:#e8e8e2}
@@ -114,6 +115,10 @@
   @media(max-width:860px){
     body.mnav .nav ul{display:flex!important;flex-direction:column;position:fixed;top:55px;left:0;right:0;background:#0d0d0d;border-bottom:1px solid var(--line);padding:1.1rem 1.5rem;gap:1.1rem;z-index:49}
     body.mnav .nav ul a{font-size:.95rem}
+    .m-only{display:block}
+    body.logged .out-only{display:none}
+    body:not(.logged) .in-only{display:none}
+    .m-div{border-top:1px solid var(--line);margin-top:.4rem;padding-top:1rem}
   }
 
   /* ===== HERO ===== */
@@ -313,6 +318,11 @@
       <li><a href="#liga">Liga 🔥</a></li>
       <li><a href="#ia" style="color:#63d6ff">Avatares IA</a></li>
       <li><a href="./tramalabs.html" style="color:var(--acid)">LABS ✨</a></li>
+      <li class="m-only m-div"><a href="./app.html#bolsa">🔍 Encontrá tu creator</a></li>
+      <li class="m-only out-only"><a href="./perfil.html">Ingresar</a></li>
+      <li class="m-only out-only"><a href="./registro.html" style="color:var(--acid)">Registrate</a></li>
+      <li class="m-only in-only"><a href="./perfil.html">Mi perfil</a></li>
+      <li class="m-only in-only"><a href="#" onclick="try{localStorage.removeItem('sb_token');localStorage.removeItem('sb_refresh')}catch(e){};location.reload();return false">Salir</a></li>
     </ul>
     <div class="right">
       <a class="nav-ghost" href="./app.html#bolsa">🔍 Encontrá tu creator</a>

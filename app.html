@@ -1409,9 +1409,9 @@ function openModal(id,i){
   if(c.rating_count>0) extra+=`<div class="m-rating">★ ${Number(c.rating_prom).toFixed(1)} <span>· ${c.rating_count} ${c.rating_count==1?'reseña':'reseñas'}</span></div>`;
   if(c.bio) extra+=`<p class="m-bio">${c.bio}</p>`;
   const fotos=Array.isArray(c.fotos)?c.fotos:[];
-  if(fotos.length) extra+=`<div class="m-fotos">${fotos.slice(0,6).map((u,ix)=>`<div class="m-foto" onclick="verFoto(${ix})"><img src="${u}" alt="" loading="lazy"></div>`).join('')}</div>`;
+  if(fotos.length) extra+=`<div class="m-fotos">${fotos.slice(0,6).map((u,ix)=>`<div class="m-foto" onclick="verFoto(${ix})"><img src="${u}" alt="" loading="lazy" onerror="this.closest('.m-foto').style.display='none'"></div>`).join('')}</div>`;
   const videos=Array.isArray(c.videos)?c.videos:[];
-  if(videos.length) extra+=`<div class="m-videos">${videos.slice(0,4).map(u=>`<video src="${u}" controls preload="metadata" playsinline></video>`).join('')}</div>`;
+  if(videos.length) extra+=`<div class="m-videos">${videos.slice(0,4).map(u=>`<video src="${u}" controls preload="metadata" playsinline onerror="this.style.display='none'"></video>`).join('')}</div>`;
   extra+=`<div id="mResenas"></div>`;
   document.getElementById('mExtra').innerHTML=extra;
   if(c.rating_count>0) cargarResenasModal(c.id);

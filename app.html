@@ -1362,11 +1362,13 @@ function renderBolsa(){
     const plats=c.plats||[];
     const niches=(c.niches||[]).join(' · ')||'—';
     const avHtml=c.avatar_url?`<img src="${c.avatar_url}" alt="${c.nombre}" onerror="this.onerror=null;this.outerHTML='<span>${init}</span>'">`:`<span>${init}</span>`;
+    const avZoom=c.avatar_url?';cursor:zoom-in':'';
+    const avClick=c.avatar_url?` onclick="event.stopPropagation();verFotoUrl('${c.avatar_url}')" title="Ver foto ampliada"`:'';
     const fotos=Array.isArray(c.fotos)?c.fotos.filter(Boolean):[];
     const fotosStrip=fotos.length?`<div class="card-fotos" onclick="openModal('${c.id}',${i})" title="Ver fotos de ${c.nombre}">${fotos.slice(0,3).map((u,fx)=>`<div class="cf-thumb"><img src="${u}" alt="" loading="lazy">${(fx===2&&fotos.length>3)?`<span class="cf-more">+${fotos.length-3}</span>`:''}</div>`).join('')}</div>`:'';
     return`<div class="c-card">
       <div class="card-top">
-        <div class="card-av" style="background:${bg};border-color:${col}33;color:${col}">${avHtml}</div>
+        <div class="card-av" style="background:${bg};border-color:${col}33;color:${col}${avZoom}"${avClick}>${avHtml}</div>
         <div class="card-top-r">
           ${c.racha>0?`<span class="card-badge badge-top">🔥 ${c.racha}</span>`:''}
           <button class="cmp-btn${compareSet.has(c.id)?' on':''}" title="Comparar" onclick="toggleCompare('${c.id}',event)">⚖</button>
@@ -1571,6 +1573,13 @@ function verFoto(i){
 // Ver la foto de perfil (avatar) ampliada en el mismo lightbox
 function verAvatar(){
   const url=currentCreator&&currentCreator.avatar_url;
+  if(!url)return;
+  lbFotos=[url]; lbIdx=0;
+  pintarFoto();
+  document.getElementById('lightbox').classList.add('open');
+}
+// Ver una foto de perfil ampliada por URL (tarjetas del listado)
+function verFotoUrl(url){
   if(!url)return;
   lbFotos=[url]; lbIdx=0;
   pintarFoto();

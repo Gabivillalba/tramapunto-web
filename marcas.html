@@ -579,21 +579,21 @@ h1,h2{letter-spacing:-.01em}
             <div class="cal-title">30 min · Google Meet · Sin costo</div>
             <div class="cal-sub">Presentamos nuestra red, entendemos tu campaña y acordamos próximos pasos.</div>
           </div>
-          <!-- CALENDLY EMBED — reemplazá la URL con tu link real de Calendly -->
+          <!-- CALENDLY EMBED (link real) -->
+          <iframe
+            class="calendly-iframe"
+            src="https://calendly.com/info-tramapunto/30min"
+            title="Agendá tu reunión con TRAMA"
+            frameborder="0"
+            loading="lazy">
+          </iframe>
           <div class="cal-fallback" id="calFallback">
-            <p>Mientras agendamos el sistema de turnos, contactanos directamente y coordinamos la reunión:</p>
+            <p>¿No te carga el calendario? Escribinos y coordinamos la reunión:</p>
             <a class="btn-cal" href="mailto:info.tramapunto@gmail.com">📧 info.tramapunto@gmail.com</a>
             <div style="margin-top:.75rem">
               <a href="https://wa.me/541157976633" class="btn-cal" style="background:#25d366">💬 +54 11 5797-6633</a>
             </div>
           </div>
-          <!-- Descomentar cuando tengas el link de Calendly:
-          <iframe
-            class="calendly-iframe"
-            src="https://calendly.com/trama-agency/reunion-corporativa"
-            frameborder="0">
-          </iframe>
-          -->
         </div>
         <div style="background:#0d0d0d;border:1px solid #1a1a1a;border-radius:3px;padding:1rem;font-size:.78rem;color:var(--muted2);line-height:1.6">
           📋 <strong style="color:var(--white)">Antes de la reunión</strong> el equipo TRAMA. va a revisar los datos que cargaste y va a llegar preparado con una propuesta preliminar.
@@ -929,17 +929,6 @@ async function cSubmit(){
   }catch(e){
     showToast(e.message.includes('unique')?'Este email ya está registrado':'Error: '+e.message,'err');
     btn.disabled=false;btn.textContent='Confirmar →';
-  }
-}
-
-function initCalendly(){
-  if(window.Calendly){
-    Calendly.initInlineWidget({
-      url:'https://calendly.com/villalba-cgabriel/30min',
-      parentElement:document.getElementById('calendly-embed'),
-      prefill:{},
-      utm:{}
-    });
   }
 }
 

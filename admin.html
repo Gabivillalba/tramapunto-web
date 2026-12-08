@@ -315,6 +315,9 @@ textarea.em-inp{resize:vertical;line-height:1.5}
 /* TOAST */
 .toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:600;padding:.7rem 1rem;border-radius:3px;font-size:.73rem;font-weight:700;display:none;align-items:center;gap:.5rem;box-shadow:0 8px 32px rgba(0,0,0,.5);max-width:300px}
 .toast.show{display:flex}
+.adm-lightbox{display:none;position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:2rem;cursor:zoom-out}
+.adm-lightbox.open{display:flex}
+.adm-lightbox img{max-width:92vw;max-height:84vh;object-fit:contain;border-radius:3px;box-shadow:0 10px 60px rgba(0,0,0,.6)}
 .toast.ok{background:#0f1a00;border:1px solid #2a4000;color:var(--green)}
 .toast.err{background:#1a0000;border:1px solid #2a0000;color:var(--red)}
 .toast.info{background:#0a1020;border:1px solid #1a2a40;color:var(--blue)}
@@ -827,6 +830,10 @@ h1,h2{letter-spacing:-.01em}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="adm-lightbox" id="admLightbox" onclick="cerrarFotoAdmin(event)">
+  <img id="admLbImg" src="" alt="Foto de perfil ampliada">
+</div>
 
 <script>
 // ── SIN KEYS EN EL CLIENTE ──
@@ -1954,6 +1961,10 @@ function renderCards(){
     const avHtml=c.avatar_url
       ?`<img src="${c.avatar_url}" alt="${c.nombre}" onerror="this.onerror=null;var n=(this.alt||'').trim().split(' ').filter(Boolean);var s=document.createElement('span');s.textContent=(n.length?(n[0][0]+(n.length>1?n[n.length-1][0]:'')):'?').toUpperCase();s.className='av-ini';s.setAttribute('style','display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:800;line-height:1');this.replaceWith(s)">`
       :`<span>${init}</span>`;
+    const avAcClick=c.avatar_url
+      ?`onclick="event.stopPropagation();verFotoAdmin('${c.avatar_url}')" title="Ver foto ampliada"`
+      :`onclick="openModal('${c.id}')"`;
+    const avAcZoom=c.avatar_url?';cursor:zoom-in':'';
     const leak=detectarContacto(c);
     const btns=[];
     if(c.status!=='aprobado')btns.push(`<button class="btn-apro" onclick="setStatus('${c.id}','aprobado')">Aprobar</button>`);
@@ -1962,7 +1973,7 @@ function renderCards(){
       <div class="ac-bar ${c.status}"></div>
       <div class="ac-body">
         <div class="ac-top">
-          <div class="ac-av" style="background:${bg};border:2px solid ${col}66;color:${col}" onclick="openModal('${c.id}')">${avHtml}</div>
+          <div class="ac-av" style="background:${bg};border:2px solid ${col}66;color:${col}${avAcZoom}" ${avAcClick}>${avHtml}</div>
           <div class="ac-id" onclick="openModal('${c.id}')">
             <div class="ac-name">${c.nombre||''} ${c.apellido||''}<span class="ac-st ${c.status}">${c.status}</span>${leak.length?`<span class="ac-warn" title="${leak.join(' · ')}">⚠️ contacto</span>`:''}</div>
             <div class="ac-sub">${(c.niches||[]).join(' · ')||'—'}${c.ciudad?' · '+c.ciudad:''}</div>
@@ -2126,9 +2137,11 @@ function openModal(id){
     ?`<img src="${c.avatar_url}" alt="${c.nombre}" style="border-radius:50%;width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;var n=(this.alt||'').trim().split(' ').filter(Boolean);var s=document.createElement('span');s.textContent=(n.length?(n[0][0]+(n.length>1?n[n.length-1][0]:'')):'?').toUpperCase();s.className='av-ini';s.setAttribute('style','display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:800;line-height:1');this.replaceWith(s)">`
     :`${init}`;
 
+  const avModalAttrs=c.avatar_url?` onclick="verFotoAdmin('${c.avatar_url}')" title="Ver foto ampliada"`:'';
+  const avModalZoom=c.avatar_url?';cursor:zoom-in':'';
   document.getElementById('modalContent').innerHTML=`
     <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem">
-      <div class="modal-av" style="background:${bg};border:2px solid ${col}44;color:${col};width:64px;height:64px;font-size:1.1rem">${avHtml}</div>
+      <div class="modal-av" style="background:${bg};border:2px solid ${col}44;color:${col};width:64px;height:64px;font-size:1.1rem${avModalZoom}"${avModalAttrs}>${avHtml}</div>
       <div>
         <div style="font-size:.95rem;font-weight:900;text-transform:uppercase">${c.nombre} ${c.apellido}</div>
         <div style="font-size:.68rem;color:${col};font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-top:.15rem">${(c.niches||[]).join(' · ')||'—'}</div>
@@ -2190,6 +2203,20 @@ function closeModal(){
 }
 document.getElementById('modalBg').addEventListener('click',e=>{
   if(e.target===document.getElementById('modalBg'))closeModal();
+});
+
+// ── LIGHTBOX de foto de perfil ──
+function verFotoAdmin(url){
+  if(!url)return;
+  document.getElementById('admLbImg').src=url;
+  document.getElementById('admLightbox').classList.add('open');
+}
+function cerrarFotoAdmin(e){
+  if(e&&e.target&&e.target.tagName==='IMG')return; // click en la imagen no cierra
+  document.getElementById('admLightbox').classList.remove('open');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ const lb=document.getElementById('admLightbox'); if(lb&&lb.classList.contains('open'))cerrarFotoAdmin(); }
 });
 
 // ── NOTA INTERNA ──

@@ -290,6 +290,12 @@ textarea.em-inp{resize:vertical;line-height:1.5}
 .modal-x:hover{color:var(--white)}
 .modal-av{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.2rem;flex-shrink:0;overflow:hidden;position:relative}
 .modal-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pm-grid{display:flex;flex-direction:column;gap:0}
+.pm-row{display:grid;grid-template-columns:150px 1fr;gap:.75rem;padding:.6rem 0;border-bottom:1px solid #161616}
+.pm-row:last-child{border-bottom:none}
+.pm-k{font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pm-v{font-size:.84rem;color:var(--white);line-height:1.5;word-break:break-word}
+@media(max-width:480px){.pm-row{grid-template-columns:1fr;gap:.15rem}}
 .adm-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:.4rem}
 .adm-foto{position:relative;aspect-ratio:1;border-radius:2px;overflow:hidden;border:1px solid #222}
 .adm-foto img{width:100%;height:100%;object-fit:cover;display:block}
@@ -822,6 +828,16 @@ h1,h2{letter-spacing:-.01em}
     <div style="display:flex;gap:.6rem;margin-top:1.25rem">
       <button class="btn-sm" style="flex:1" onclick="cerrarEmailMarca()">Cancelar</button>
       <button class="btn-sm" id="emq-enviar" style="flex:1;background:var(--green);color:#080808;border-color:var(--green);font-weight:900" onclick="enviarEmailMarca()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="perfilMarcaBg" onclick="if(event.target===this)cerrarPerfilMarca()">
+  <div class="modal">
+    <button class="modal-x" onclick="cerrarPerfilMarca()">✕</button>
+    <div id="perfilMarcaContent"></div>
+    <div style="display:flex;gap:.6rem;margin-top:1.5rem">
+      <button class="btn-sm" style="flex:1" onclick="cerrarPerfilMarca()">Cerrar</button>
     </div>
   </div>
 </div>
@@ -1509,6 +1525,7 @@ async function loadMarcas(){
           </div>
           ${brief}
           <div class="mk-actions">
+            <button class="btn-sm" onclick="verPerfilMarca('${m.id}')">👁 Ver perfil</button>
             <button class="btn-sm" onclick="crearCampaniaDesdeMarca('${m.id}',${m.brief?'true':'false'})">📋 ${m.brief?'Crear campaña con este brief':'Crear campaña'}</button>
             <button class="btn-sm" onclick="darAccesoMarca('${m.id}','${nombreMarca||persona||escR(m.email)}')">🔑 Dar acceso</button>
             <button class="btn-sm" onclick="abrirEmailMarca('${m.id}','${nombreMarca||persona||escR(m.email)}','${escR(m.email)}')">✉️ Email</button>
@@ -1526,6 +1543,38 @@ async function loadMarcas(){
     }
   }catch(e){ el.innerHTML=`<span style="color:#f87171">Error: ${escR(e.message)}</span>`; }
 }
+
+function verPerfilMarca(id){
+  const m=(marcasData||[]).find(x=>String(x.id)===String(id));
+  if(!m){ showToast('No encontré esa marca','err'); return; }
+  const LABELS={
+    tipo:'Tipo', nombre_marca:'Nombre de la marca', razon_social:'Razón social', cuit:'CUIT',
+    rubro:'Rubro', area:'Área', nombre:'Nombre (contacto)', apellido:'Apellido (contacto)',
+    email:'Email', tel:'Teléfono', presupuesto:'Presupuesto', cantidad_creators:'Cantidad de creators',
+    timing:'Timing / urgencia', objetivos:'Objetivos', descripcion:'Descripción', brief:'Brief',
+    pais:'País', fuente:'Fuente', status:'Estado', created_at:'Registro'
+  };
+  const ORDER=['tipo','nombre_marca','razon_social','cuit','rubro','area','nombre','apellido','email','tel','presupuesto','cantidad_creators','timing','objetivos','descripcion','brief','pais','fuente','status','created_at'];
+  const SKIP=new Set(['id','compras','campanias']);
+  const isSecret=k=>/pass|token|secret|hash|mp_/i.test(k);
+  const empty=v=>v===null||v===undefined||v===''||(Array.isArray(v)&&v.length===0);
+  const fmtVal=(k,v)=>{
+    if(Array.isArray(v)) return v.map(x=>escR(String(x))).join(' · ');
+    if(k==='created_at'||k==='updated_at'){ const d=new Date(v); return isNaN(d.getTime())?escR(String(v)):d.toLocaleString('es-AR'); }
+    if(k==='status') return v==='reunion_pendiente'?'📞 Pide reunión':escR(String(v));
+    return escR(String(v)).replace(/\n/g,'<br>');
+  };
+  const row=k=>{ const v=m[k]; if(empty(v)) return ''; const lbl=LABELS[k]||k.replace(/_/g,' '); return `<div class="pm-row"><div class="pm-k">${escR(lbl)}</div><div class="pm-v">${fmtVal(k,v)}</div></div>`; };
+  let html=ORDER.map(row).join('');
+  Object.keys(m).forEach(k=>{ if(SKIP.has(k)||ORDER.includes(k)||isSecret(k)) return; if(!empty(m[k])) html+=row(k); });
+  const titulo=escR(m.nombre_marca||m.razon_social||`${m.nombre||''} ${m.apellido||''}`.trim()||m.email||'Marca');
+  document.getElementById('perfilMarcaContent').innerHTML=
+    `<h2 style="margin:0 0 .15rem;font-size:1.15rem;font-weight:900">${titulo}</h2>`+
+    `<p style="margin:0 0 1.1rem;font-size:.75rem;color:var(--muted)">Todo lo que cargó la marca en el registro.</p>`+
+    `<div class="pm-grid">${html||'<p style="color:var(--muted)">Sin datos cargados.</p>'}</div>`;
+  document.getElementById('perfilMarcaBg').classList.add('open');
+}
+function cerrarPerfilMarca(){ document.getElementById('perfilMarcaBg').classList.remove('open'); }
 
 async function darAccesoMarca(id, nombre){
   if(!confirm(`¿Crear un acceso (login) para "${nombre}"?\n\nSe genera una cuenta con contraseña temporal que después le pasás vos a la marca. No se envía ningún email automático.`)) return;

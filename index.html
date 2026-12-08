@@ -361,13 +361,13 @@
     <div class="hero-in">
       <span class="eyebrow"><span class="dot"></span> La red UGC real de Argentina</span>
       <h1>El contenido conecta.<br><span class="acid">TRAMA.</span> lo transforma.</h1>
-      <p class="sub">+130 creadores verificados <strong>uno por uno, a mano</strong>. Las marcas encuentran contenido real; los creadores ponen su precio. Nosotros conectamos — sin intermediarios ni cuentas infladas.</p>
+      <p class="sub"><span id="statCreators1">+370</span> creadores verificados <strong>uno por uno, a mano</strong>. Las marcas encuentran contenido real; los creadores ponen su precio. Nosotros conectamos — sin intermediarios ni cuentas infladas.</p>
       <div class="ctas">
         <a class="btn btn-marca" href="#">Soy marca →</a>
         <a class="btn btn-creator" href="#">Soy creator →</a>
       </div>
       <div class="proof">
-        <div><div class="n">+130</div><div class="l">Verificados a mano</div></div>
+        <div><div class="n" id="statCreators2">+370</div><div class="l">Verificados a mano</div></div>
         <div><div class="n">0%</div><div class="l">Comisión al creador</div></div>
       </div>
     </div>
@@ -383,7 +383,7 @@
         <p>Red verificada con datos reales. Vos elegís, nosotros conectamos. Hablás directo, sin intermediarios.</p>
         <a class="btn btn-marca" href="#">Soy marca →</a>
         <div class="mini">
-          <div><div class="n">+130</div><div class="l">Creators</div></div>
+          <div><div class="n" id="statCreators3">+370</div><div class="l">Creators</div></div>
           <div><div class="n">Directo</div><div class="l">Sin intermediarios</div></div>
         </div>
       </div>
@@ -630,5 +630,22 @@
 </script>
 
   <script>try{if(localStorage.getItem('sb_token'))document.body.classList.add('logged');}catch(e){}</script>
+
+  <!-- Contador dinámico de creadores aprobados (reemplaza el +130 fijo) -->
+  <script>
+  (function(){
+    var SB='https://qoyekzqvjszeexdebrls.supabase.co';
+    var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWVrenF2anN6ZWV4ZGVicmxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2Mjg5MTcsImV4cCI6MjExMDIwNDkxN30.sJDk9mJ-yWXwRv-OAFllZcn_Qc0DpL97jrK6Td9isbw';
+    fetch(SB+'/rest/v1/creators?status=eq.aprobado&select=id',{headers:{apikey:KEY,'Authorization':'Bearer '+KEY}})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(rows){
+        if(!rows||!rows.length)return;
+        var txt='+'+(Math.floor(rows.length/10)*10);
+        ['statCreators1','statCreators2','statCreators3'].forEach(function(id){
+          var e=document.getElementById(id); if(e) e.textContent=txt;
+        });
+      }).catch(function(){});
+  })();
+  </script>
 </body>
 </html>

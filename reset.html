@@ -150,18 +150,100 @@ async function guardar(){
   }
 }
 
+// ── Camino principal: código OTP de 6 dígitos (no hay link que Gmail pueda quemar) ──
+function renderOtpForm(prefillEmail, aviso){
+  box.innerHTML = `
+    <div class="tag">Acceso · TRAMA.</div>
+    <div class="h">Restablecé tu contraseña</div>
+    <div class="sub">Te enviamos un código de 6 dígitos por email. Pegalo acá y elegí tu contraseña nueva.</div>
+    <div class="msg" id="msg"></div>
+    <div class="fg"><label>Tu email</label><input type="email" id="em" placeholder="tu@email.com" autocomplete="email" value="${prefillEmail||''}"></div>
+    <div class="fg"><label>Código del email</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos"></div>
+    <div class="fg"><label>Contraseña nueva</label><span class="pw"><input type="password" id="p1" placeholder="Mínimo 8 caracteres" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePass(this)" tabindex="-1">👁</button></span></div>
+    <div class="fg"><label>Repetir contraseña</label><span class="pw"><input type="password" id="p2" placeholder="Repetí la contraseña" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePass(this)" tabindex="-1">👁</button></span></div>
+    <button class="btn" id="btn" onclick="guardarOtp()">Guardar y entrar →</button>
+    <div style="margin-top:.9rem;text-align:center"><a class="link-ghost" id="resend" style="cursor:pointer" onclick="pedirCodigo()">Enviarme un código al email</a></div>`;
+  if(aviso) showMsg(aviso,'err');
+  const c=document.getElementById('code');
+  if(c) c.addEventListener('input',()=>{ c.value=c.value.replace(/\D/g,'').slice(0,6); });
+  document.getElementById('p2').addEventListener('keydown',e=>{if(e.key==='Enter')guardarOtp()});
+}
+
+async function pedirCodigo(){
+  const email=(document.getElementById('em').value||'').trim().toLowerCase();
+  if(!email || !email.includes('@')){ showMsg('Escribí tu email arriba y volvé a tocar.','err'); return; }
+  const a=document.getElementById('resend'); const prev=a.textContent;
+  a.textContent='Enviando…'; a.style.pointerEvents='none';
+  try{
+    await fetch(`${SB_URL}/auth/v1/recover`,{
+      method:'POST',
+      headers:{'apikey':SB_ANON,'Content-Type':'application/json'},
+      body:JSON.stringify({email})
+    });
+    showMsg('Si ese email tiene cuenta, te llega un código en un minuto. Revisá spam.','ok');
+    a.textContent='Enviar otro código';
+  }catch(_){
+    showMsg('No se pudo enviar. Probá de nuevo en un momento.','err');
+    a.textContent=prev;
+  }
+  a.style.pointerEvents='';
+}
+
+async function guardarOtp(){
+  const email=(document.getElementById('em').value||'').trim().toLowerCase();
+  const code=(document.getElementById('code').value||'').trim();
+  const p1=document.getElementById('p1').value;
+  const p2=document.getElementById('p2').value;
+  if(!email || !email.includes('@')){ showMsg('Ingresá tu email.','err'); return; }
+  if(!/^\d{6}$/.test(code)){ showMsg('El código son los 6 dígitos que te llegaron por email.','err'); return; }
+  if(p1.length<8){ showMsg('La contraseña debe tener al menos 8 caracteres.','err'); return; }
+  if(p1!==p2){ showMsg('Las contraseñas no coinciden.','err'); return; }
+
+  const btn=document.getElementById('btn');
+  btn.disabled=true; btn.textContent='Verificando…';
+  try{
+    // 1) Verificamos el código de recuperación → nos devuelve una sesión
+    const v=await fetch(`${SB_URL}/auth/v1/verify`,{
+      method:'POST',
+      headers:{'apikey':SB_ANON,'Content-Type':'application/json'},
+      body:JSON.stringify({type:'recovery',email,token:code})
+    });
+    const vd=await v.json().catch(()=>({}));
+    if(!v.ok || !vd.access_token){
+      throw new Error(vd.msg||vd.error_description||vd.message||'El código es incorrecto o venció. Pedí uno nuevo.');
+    }
+    // 2) Con esa sesión, actualizamos la contraseña
+    btn.textContent='Guardando…';
+    const r=await fetch(`${SB_URL}/auth/v1/user`,{
+      method:'PUT',
+      headers:{'apikey':SB_ANON,'Authorization':'Bearer '+vd.access_token,'Content-Type':'application/json'},
+      body:JSON.stringify({password:p1})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){ throw new Error(d.msg||d.error_description||d.message||('Error '+r.status)); }
+    renderOk();
+  }catch(e){
+    showMsg(e.message,'err');
+    btn.disabled=false; btn.textContent='Guardar y entrar →';
+  }
+}
+
 // INIT
 (function(){
   const {access_token, type, error} = parseHash();
-  if(error){ renderInvalido(decodeURIComponent(error)); return; }
-  if(!access_token || type!=='recovery'){
-    renderInvalido('El enlace no es válido o ya expiró. Pedí uno nuevo desde "Olvidé mi contraseña".');
+  // Fallback: si llega un magic link viejo todavía válido (no pre-consumido), lo usamos.
+  if(!error && access_token && type==='recovery'){
+    TOKEN = access_token;
+    try{ history.replaceState(null,'',location.pathname); }catch(_){}
+    renderForm();
     return;
   }
-  TOKEN = access_token;
-  // Limpiamos el hash de la URL para que el token no quede a la vista
+  // Camino principal: formulario de código OTP.
+  const q = new URLSearchParams(location.search);
+  const prefill = q.get('email');
+  const aviso = error ? 'Ese enlace venció o ya se usó. Pedí un código nuevo acá abajo.' : '';
   try{ history.replaceState(null,'',location.pathname); }catch(_){}
-  renderForm();
+  renderOtpForm(prefill, aviso);
 })();
 </script>
 <script>function togglePass(b){var i=b.parentNode.querySelector('input');if(!i)return;var s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'🙈':'👁';}</script>

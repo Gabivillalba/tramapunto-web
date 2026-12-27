@@ -846,8 +846,10 @@ function showForgot(){
   if(!email){ showToast('Ingresá tu email primero','err'); return; }
   const redirectTo = encodeURIComponent(location.origin + '/reset.html');
   sbFetch('/auth/v1/recover?redirect_to='+redirectTo,'POST',{email}).then(({ok})=>{
-    if(ok) showToast('✓ Revisá tu email para resetear la contraseña','ok');
-    else showToast('Error al enviar el email','err');
+    if(ok){
+      showToast('✓ Te enviamos un código a tu email','ok');
+      setTimeout(()=>{ location.href='/reset.html?email='+encodeURIComponent(email); }, 1200);
+    } else showToast('Error al enviar el email','err');
   });
 }
 

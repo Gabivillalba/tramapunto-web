@@ -199,7 +199,7 @@ h1,h2{letter-spacing:-.01em}
     </div>
     <div class="m-body">
       <div class="fg">
-        <label>¿Por qué sos el creator ideal? <span style="color:var(--red)">*</span></label>
+        <label>¿Por qué sos el creator ideal? <span style="color:#777;font-weight:400">(opcional)</span></label>
         <textarea id="pMensaje" placeholder="Contale a la marca por qué encajás con la campaña: tu estilo, experiencia previa, ideas concretas..." maxlength="600"></textarea>
         <div class="hint">Este mensaje lo ve la marca. Sé concreto: es tu pitch.<br><span style="color:var(--amber)">⚠ No incluyas email, teléfono ni @usuario</span> — TRAMA. le entrega tus datos a la marca cuando avanza con vos.</div>
       </div>
@@ -525,10 +525,9 @@ function detectarContacto(txt){
 
 async function enviarPostulacion(){
   const msg=document.getElementById('pMensaje').value.trim();
-  if(!msg){ showToast('Escribí un mensaje para la marca','err'); return }
 
-  // Bloquear datos de contacto en el pitch
-  const hallado = detectarContacto(msg);
+  // Bloquear datos de contacto en el pitch (solo si escribió algo; el mensaje es opcional)
+  const hallado = msg ? detectarContacto(msg) : null;
   if(hallado){
     showToast(`No incluyas ${hallado} en el mensaje. La marca accede a tus datos a través de TRAMA.`,'err');
     document.getElementById('pMensaje').style.borderColor='var(--red)';

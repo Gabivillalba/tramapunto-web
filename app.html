@@ -1327,6 +1327,20 @@ function renderBolsa(){
   const pet=document.getElementById('fPet')?.value||'todos';
   const segN=c=>Math.max(c.ig_seg||0,c.tt_seg||0,c.yt_seg||0);
   const erN=c=>Math.max(c.ig_er||0,c.tt_er||0);
+  // Score de perfil completo: desempate de la bolsa cuando el índice empata
+  // (p.ej. los creadores que todavía no juegan la Liga, índice 0). Prioriza
+  // los perfiles usables para una marca (foto, muestras, bio, tarifas) por
+  // encima de los de más seguidores pero perfil vacío.
+  const perfilScore=c=>(
+    (c.avatar_url?1:0) +
+    (c.fotos&&c.fotos.length?1:0) +
+    (c.videos&&c.videos.length?1:0) +
+    (c.bio&&c.bio.trim()?1:0) +
+    (c.niches&&c.niches.length?1:0) +
+    ((c.t_story||c.t_reel||c.t_post)?1:0) +
+    (c.disponibilidad&&c.disponibilidad.length?1:0) +
+    (((c.plats&&c.plats.length)||c.ig_seg||c.tt_seg||c.yt_seg)?1:0)
+  );
   let list=allCreators.filter(c=>{
     const mN=bolsaNiche==='todos'||(c.niches||[]).includes(bolsaNiche);
     const mP=bolsaPlats.length===0||bolsaPlats.every(p=>(c.plats||[]).includes(p));
@@ -1339,7 +1353,7 @@ function renderBolsa(){
     const mPet=pet==='todos'||(pet==='pet'?!!c.es_pet:!c.es_pet);
     return mN&&mP&&mQ&&mCity&&mSeg&&mEr&&mTar&&mRat&&mPet;
   });
-  if(bolsaSort==='liga')list.sort((a,b)=>((b.indice||0)-(a.indice||0))||(segN(b)-segN(a)));
+  if(bolsaSort==='liga')list.sort((a,b)=>((b.indice||0)-(a.indice||0))||(perfilScore(b)-perfilScore(a))||(segN(b)-segN(a)));
   else if(bolsaSort==='seg')list.sort((a,b)=>segN(b)-segN(a));
   else if(bolsaSort==='er')list.sort((a,b)=>(b.ig_er||0)-(a.ig_er||0));
   else if(bolsaSort==='rating')list.sort((a,b)=>(Number(b.rating_prom||0)-Number(a.rating_prom||0))||((b.rating_count||0)-(a.rating_count||0)));

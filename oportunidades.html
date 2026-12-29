@@ -320,7 +320,7 @@ function renderBanner(estado){
 // ── CAMPAÑAS ──
 async function cargarCampanias(){
   // Policy pública: solo devuelve estado='activa'
-  campanias=await sbGet('campanias','estado=eq.activa&select=*&order=created_at.desc');
+  campanias=await sbGet('campanias','estado=eq.activa&select=id,marca_nombre,titulo,descripcion,tipo,formatos,entregables,requisitos,presupuesto_min,presupuesto_max,moneda,es_canje,es_presencial,ubicacion,fecha_limite,fecha_inicio,cupos,estado,created_at&order=created_at.desc');
   // Solo dentro de la ventana de búsqueda: ocultar las vencidas por fin y las
   // que todavía no abrieron por inicio (fechas nulas = sin restricción).
   const hoy=new Date(Date.now()-3*3600*1000).toISOString().slice(0,10);

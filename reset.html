@@ -150,22 +150,22 @@ async function guardar(){
   }
 }
 
-// ── Camino principal: código OTP de 6 dígitos (no hay link que Gmail pueda quemar) ──
+// ── Camino principal: código OTP por email (no hay link que Gmail pueda quemar) ──
 function renderOtpForm(prefillEmail, aviso){
   box.innerHTML = `
     <div class="tag">Acceso · TRAMA.</div>
     <div class="h">Restablecé tu contraseña</div>
-    <div class="sub">Te enviamos un código de 6 dígitos por email. Pegalo acá y elegí tu contraseña nueva.</div>
+    <div class="sub">Te enviamos un código por email. Pegalo acá y elegí tu contraseña nueva.</div>
     <div class="msg" id="msg"></div>
     <div class="fg"><label>Tu email</label><input type="email" id="em" placeholder="tu@email.com" autocomplete="email" value="${prefillEmail||''}"></div>
-    <div class="fg"><label>Código del email</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos"></div>
+    <div class="fg"><label>Código del email</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Pegá el código del email"></div>
     <div class="fg"><label>Contraseña nueva</label><span class="pw"><input type="password" id="p1" placeholder="Mínimo 8 caracteres" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePass(this)" tabindex="-1">👁</button></span></div>
     <div class="fg"><label>Repetir contraseña</label><span class="pw"><input type="password" id="p2" placeholder="Repetí la contraseña" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePass(this)" tabindex="-1">👁</button></span></div>
     <button class="btn" id="btn" onclick="guardarOtp()">Guardar y entrar →</button>
     <div style="margin-top:.9rem;text-align:center"><a class="link-ghost" id="resend" style="cursor:pointer" onclick="pedirCodigo()">Enviarme un código al email</a></div>`;
   if(aviso) showMsg(aviso,'err');
   const c=document.getElementById('code');
-  if(c) c.addEventListener('input',()=>{ c.value=c.value.replace(/\D/g,'').slice(0,6); });
+  if(c) c.addEventListener('input',()=>{ c.value=c.value.replace(/\D/g,'').slice(0,10); });
   document.getElementById('p2').addEventListener('keydown',e=>{if(e.key==='Enter')guardarOtp()});
 }
 
@@ -195,7 +195,7 @@ async function guardarOtp(){
   const p1=document.getElementById('p1').value;
   const p2=document.getElementById('p2').value;
   if(!email || !email.includes('@')){ showMsg('Ingresá tu email.','err'); return; }
-  if(!/^\d{6}$/.test(code)){ showMsg('El código son los 6 dígitos que te llegaron por email.','err'); return; }
+  if(!/^\d{6,10}$/.test(code)){ showMsg('Pegá el código que te llegó por email (solo los números).','err'); return; }
   if(p1.length<8){ showMsg('La contraseña debe tener al menos 8 caracteres.','err'); return; }
   if(p1!==p2){ showMsg('Las contraseñas no coinciden.','err'); return; }
 

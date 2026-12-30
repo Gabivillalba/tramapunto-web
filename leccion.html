@@ -123,9 +123,14 @@
     box-shadow:0 12px 40px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:50}
   .toast.show{transform:translateX(-50%) translateY(0)}
 
+  .lnav{display:flex;justify-content:space-between;gap:10px;margin:18px 0 0}
+  .lnav a{flex:1;display:block;padding:11px 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--panel)}
+  .lnav a.sig{text-align:right;border-color:#3a4a1a;color:var(--acid)}
+  .lnav a[aria-disabled="true"]{visibility:hidden}
   @media (max-width:900px){
     .layout{grid-template-columns:1fr}
-    .curri{position:static;order:-1}
+    .curri{position:static}
+    .curri .items{max-height:none;overflow:visible}
   }
 </style>
 <!--trama-align-->
@@ -142,9 +147,9 @@ h1,h2{letter-spacing:-.01em}
 
 <header>
   <div class="nav">
-    <a href="#" class="back">← Creativos UGC Realistas</a>
-    <a href="#" class="brandmark">TRAMA<span class="dot">.</span><span class="labs">LABS</span></a>
-    <div class="who"><span>Melina Gómez</span><span class="av">M</span></div>
+    <a href="/tramalabs.html#cursos" class="back">← Cursos</a>
+    <a href="/tramalabs.html" class="brandmark">TRAMA<span class="dot">.</span><span class="labs">LABS</span></a>
+    <div class="who"><span id="who-name"></span><span class="av" id="who-av"></span></div>
   </div>
 </header>
 
@@ -176,6 +181,8 @@ h1,h2{letter-spacing:-.01em}
       <h1>El gancho de los primeros 3 segundos</h1>
       <p>Cómo abrir el video para que no te pasen de largo: el patrón de interrupción, la promesa y el error más común que mata el alcance. Practicá con el ejercicio del final.</p>
     </div>
+
+    <nav class="lnav" id="lnav" hidden><a id="lnav-ant" href="#">← Anterior</a><a id="lnav-sig" class="sig" href="#">Siguiente →</a></nav>
 
     <div class="lesson-body" id="lesson-body" hidden></div>
 
@@ -229,7 +236,7 @@ h1,h2{letter-spacing:-.01em}
 
 <script>
   // per-user watermark grid (intercala datos del alumno + "Propiedad de TRAMA.")
-  const user = 'Melina Gómez · melina@mail.com';
+  const user = '';
   const marks = [user, 'Propiedad de TRAMA.'];
   const wm = document.getElementById('wm');
   wm.innerHTML = Array.from({length:60}).map((_,i)=>`<span>${marks[i % 2]}</span>`).join('');
@@ -331,6 +338,10 @@ h1,h2{letter-spacing:-.01em}
     if(!leccionId) history.replaceState(null,'','/leccion.html?id='+encodeURIComponent(L.id));
     document.title=L.titulo+' — TRAMA. LABS';
     wm(data.marca_agua||'');
+    const nom=(data.alumno&&data.alumno.nombre)||'';
+    const wn=document.getElementById('who-name'); if(wn) wn.textContent=nom;
+    const wa=document.getElementById('who-av'); if(wa){ if(nom){ wa.textContent=nom.trim().charAt(0).toUpperCase(); } else { wa.style.display='none'; } }
+    const bk=document.querySelector('header .back'); if(bk) bk.textContent='← '+data.curso.titulo;
     const pos=T.findIndex(x=>x.id===L.id);
     const crumb=document.querySelector('.lesson-head .crumb'); if(crumb) crumb.innerHTML='Lección <b>'+(pos+1)+'</b> de '+T.length+' · '+esc(data.curso.titulo);
     const h=document.querySelector('.lesson-head h1'); if(h) h.textContent=L.titulo;
@@ -355,6 +366,16 @@ h1,h2{letter-spacing:-.01em}
     // Siguiente lección
     const nx=document.querySelector('.actions .next');
     const sig=T.slice(pos+1).find(x=>!x.bloqueada);
+    // Navegación anterior / siguiente arriba del texto (clave en el celular)
+    const ant=pos>0?T[pos-1]:null;
+    const la=document.getElementById('lnav-ant'), ls=document.getElementById('lnav-sig'), ln=document.getElementById('lnav');
+    if(ln){
+      if(ant&&!ant.bloqueada){ la.href='/leccion.html?id='+encodeURIComponent(ant.id); } else { la.setAttribute('aria-disabled','true'); }
+      if(sig){ ls.href='/leccion.html?id='+encodeURIComponent(sig.id); ls.textContent='Siguiente: '+sig.titulo+' →'; }
+      else if(pos<T.length-1){ ls.href='/tramalabs.html#precio'; ls.textContent='Desbloqueá el resto →'; }
+      else { ls.href='/tramalabs.html#cursos'; ls.textContent='Terminaste el curso →'; }
+      ln.hidden=false;
+    }
     if(nx){ if(sig){ nx.href='/leccion.html?id='+encodeURIComponent(sig.id); nx.textContent='Siguiente lección: '+sig.titulo+' →'; } else if(pos===T.length-1){ nx.href='/tramalabs.html#cursos'; nx.textContent='Volver a los cursos →'; } else { nx.href='/tramalabs.html#precio'; nx.textContent='Desbloqueá el resto del curso →'; } }
 
     // Recursos (se abren desde el banco, solo lectura)

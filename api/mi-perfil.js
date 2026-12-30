@@ -371,13 +371,22 @@ export default async function handler(req, res) {
                      : { id: null, titulo: s, descripcion: '', disponible: false };
           });
         }
+        // Nombre del alumno para el encabezado y la marca de agua (creador, marca o el mail).
+        let nombreAlumno = email.split('@')[0];
+        try {
+          const per = (await sbGet(`creators?email=eq.${enc}&limit=1&select=nombre,apellido`))[0]
+                   || (await sbGet(`marcas?email=eq.${enc}&limit=1&select=nombre,apellido`))[0];
+          const nm = per ? [per.nombre, per.apellido].filter(Boolean).join(' ').trim() : '';
+          if (nm) nombreAlumno = nm;
+        } catch (_) { /* queda el mail */ }
         return res.status(200).json({
           ok: true,
           suscripcion: activa ? 'activa' : 'inactiva',
           curso: { id: cur.id, slug: cur.slug, titulo: cur.titulo },
           temario: temario.map((l) => ({ id: l.id, orden: l.orden, titulo: l.titulo, duracion_seg: l.duracion_seg, completada: hechas.has(l.id), bloqueada: !puede(l) })),
           leccion: { id: lec.id, titulo: lec.titulo, descripcion: lec.descripcion, contenido: lec.contenido || '', video_url: lec.video_url, duracion_seg: lec.duracion_seg, recursos, completada: hechas.has(lec.id) },
-          marca_agua: `${email} · Propiedad de TRAMA.`,
+          alumno: { nombre: nombreAlumno },
+          marca_agua: `${nombreAlumno !== email.split('@')[0] ? nombreAlumno + ' · ' : ''}${email}`,
         });
       }
 

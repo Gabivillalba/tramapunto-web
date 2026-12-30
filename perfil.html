@@ -1012,6 +1012,8 @@ function buildTabs(){
   TABS = userType==='creator'
     ?[{l:'👤 Mi perfil',i:0},{l:'💼 Me compraron',i:5},{l:'📋 Campañas',i:7},{l:'📊 Resultados',i:8},{l:'🛒 Mis compras',i:6},{l:'🔥 Liga',i:1},{l:'🧵 LABS',i:9},{l:'🔗 Mis redes',i:2},{l:'✏️ Editar',i:4}]
     :[{l:'👤 Mi cuenta',i:0},{l:'🔗 Contactos comprados',i:2},{l:'📋 Mis campañas',i:4},{l:'🧵 LABS',i:9},{l:'☆ Favoritos',i:1},{l:'✏️ Editar',i:3}];
+  // Ejecutivo de cuentas (o sumado a una campaña): sección propia que lleva al Panel de campañas.
+  if(userPanelCamp) TABS.splice(1,0,{l:'🗂️ Panel de campañas',i:20});
   // Pestañas de desktop
   document.getElementById('dashTabs').innerHTML = TABS.map((t,pos)=>
     `<button class="tab${pos===0?' active':''}" data-i="${t.i}" onclick="selectTab(${t.i})">${t.l}</button>`
@@ -1049,6 +1051,12 @@ function irATab(i){ selectTab(i); const t=document.querySelector(`#dashTabs .tab
 function renderTab(i){
   const el=document.getElementById('dashContent');
   // LABS es por suscripción (por email), no por rol: lo servimos igual a creator y marca.
+  if(i===20){ el.innerHTML=`<div class="tab-content active"><div style="border:1px solid #2a4000;background:#0f1400;border-radius:6px;padding:1.5rem;max-width:640px">
+    <div style="font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--green)">Ejecutivo de cuentas</div>
+    <div style="font-size:1.25rem;font-weight:900;margin:.4rem 0 .5rem">Panel de campañas</div>
+    <p style="font-size:.88rem;color:var(--muted2);line-height:1.6;margin:0 0 1rem">Creá y seguí tus campañas del brief a las piezas: key visual, aprobaciones, equipo, presupuesto y pauta. Entrás con esta misma cuenta.</p>
+    <a href="/ejecutivo" style="display:inline-flex;align-items:center;min-height:44px;padding:0 1.25rem;background:var(--green);color:#080808;font-weight:800;text-decoration:none;border-radius:3px">Abrir el Panel de campañas →</a>
+  </div></div>`; return; }
   if(i===9){ el.innerHTML=`<div class="tab-content active" id="labsWrap"><div style="padding:2.5rem;text-align:center"><div class="spin"></div></div></div>`; loadLabsPanel('labsWrap'); return; }
   userType==='creator'?renderCreatorTab(i,el):renderMarcaTab(i,el);
 }

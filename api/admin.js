@@ -1256,6 +1256,13 @@ export default async function handler(req, res) {
         if (payload.id) { await sb(`lecciones?id=eq.${payload.id}`, 'PATCH', d); return res.status(200).json({ ok: true, id: payload.id }); }
         const r = await sb('lecciones', 'POST', d); return res.status(200).json({ ok: true, leccion: r && r[0] });
       }
+      case 'labs_set_video': {
+        if (!payload.id) return res.status(400).json({ error: 'Falta id' });
+        const v = payload.video_url ? String(payload.video_url).trim() : null;
+        if (v && !/^https:\/\/player\.vimeo\.com\/video\/\d+(\?h=[0-9a-f]+)?$/i.test(v)) return res.status(400).json({ error: 'El link no es de Vimeo' });
+        await sb(`lecciones?id=eq.${encodeURIComponent(payload.id)}`, 'PATCH', { video_url: v });
+        return res.status(200).json({ ok: true });
+      }
       case 'labs_delete_leccion': {
         if (!payload.id) return res.status(400).json({ error: 'Falta id' });
         await sb(`lecciones?id=eq.${payload.id}`, 'DELETE'); return res.status(200).json({ ok: true });

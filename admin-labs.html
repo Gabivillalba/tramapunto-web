@@ -114,13 +114,20 @@ h1,h2{letter-spacing:-.01em}
         <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
         <h2>Lecciones</h2>
         <div id="lec-list"></div>
-        <div class="bar"><button class="btn ghost sm" id="lec-new">+ Nueva lección</button></div>
+        <div class="bar"><button class="btn ghost sm" id="lec-new">+ Nueva lección</button><button class="btn ghost sm" id="vid-open">🎬 Cargar videos del curso</button></div>
+        <div class="card hide" id="vid-form" style="background:#0d0d0d">
+          <h2 style="margin-top:0">Videos de las lecciones</h2>
+          <p class="muted" style="font-size:12px;margin:0 0 10px">Pegá el link de Vimeo de cada lección (el de la barra del navegador o el de "Compartir"; si el video es privado, el link con /hash sirve). Lo que dejes vacío queda sin video.</p>
+          <div id="vid-rows"></div>
+          <div class="bar"><button class="btn sm" id="vid-save">Guardar videos</button><button class="btn ghost sm" id="vid-cancel">Cerrar</button></div>
+        </div>
         <div class="card hide" id="lec-form" style="background:#0d0d0d">
           <div class="row"><div><label>Orden</label><input id="l-orden" type="number"></div><div><label>Duración (seg)</label><input id="l-dur" type="number"></div></div>
           <label>Título</label><input id="l-titulo">
           <label>Descripción (una línea)</label><textarea id="l-descripcion"></textarea>
           <label>Texto de la lección</label><textarea id="l-contenido" rows="10" placeholder="Párrafos separados por una línea en blanco. Las líneas que empiezan con - se muestran como viñetas."></textarea>
-          <label>Video (ID/URL de Vimeo)</label><input id="l-video" placeholder="ej: 123456789">
+          <label>Video (link de Vimeo)</label><input id="l-video" placeholder="https://vimeo.com/123456789 o el link privado con /hash">
+          <div id="l-video-prev" class="muted" style="font-size:12px;margin-top:6px"></div>
           <label>Recursos (slugs separados por coma)</label><input id="l-recursos" placeholder="plantilla-guion, 12-ganchos">
           <div class="chk"><input type="checkbox" id="l-preview"><label style="margin:0">Preview (abierta sin suscripción)</label></div>
           <div class="bar"><button class="btn sm" id="lec-save">Guardar lección</button><button class="btn ghost sm" id="lec-cancel">Cancelar</button><button class="btn danger sm" id="lec-del">Eliminar</button></div>
@@ -323,16 +330,57 @@ h1,h2{letter-spacing:-.01em}
   function openLec(l){
     LECCION=l||null; $('lec-form').classList.remove('hide'); $('lec-del').style.display=l?'':'none';
     $('l-orden').value=l?l.orden:(($('lec-list').children.length)||0)+1; $('l-dur').value=l?(l.duracion_seg||''):'';
-    $('l-titulo').value=l?l.titulo:''; $('l-descripcion').value=l?(l.descripcion||''):''; $('l-contenido').value=l?(l.contenido||''):''; $('l-video').value=l?(l.video_url||''):'';
+    $('l-titulo').value=l?l.titulo:''; $('l-descripcion').value=l?(l.descripcion||''):''; $('l-contenido').value=l?(l.contenido||''):''; $('l-video').value=l?(l.video_url||''):''; vidPrev($('l-video'),$('l-video-prev'));
     $('l-recursos').value=l&&Array.isArray(l.recursos)?l.recursos.map(x=>x.slug||x).join(', '):'';
     setChk('l-preview',l&&l.es_preview);
   }
+  // ── VIDEOS (Vimeo) ──
+  function vimeoEmbed(v){
+    v=String(v||'').trim(); if(!v) return null;
+    if(/^\d{5,}$/.test(v)) return 'https://player.vimeo.com/video/'+v;
+    let m=v.match(/player\.vimeo\.com\/video\/(\d+)(?:\?(?:[^#]*&)?h=([0-9a-f]+))?/i);
+    if(m) return 'https://player.vimeo.com/video/'+m[1]+(m[2]?'?h='+m[2]:'');
+    m=v.match(/vimeo\.com\/(?:manage\/videos\/|video\/|channels\/[^\/]+\/|groups\/[^\/]+\/videos\/)?(\d+)(?:\/([0-9a-f]{6,}))?(?:[?#].*)?$/i);
+    if(m){ const h=m[2]||((v.match(/[?&]h=([0-9a-f]+)/i)||[])[1]); return 'https://player.vimeo.com/video/'+m[1]+(h?'?h='+h:''); }
+    return null;
+  }
+  function vidPrev(inp,out){
+    const v=inp.value.trim(); if(!v){ out.innerHTML=''; return; }
+    const src=vimeoEmbed(v);
+    out.innerHTML=src?'<span style="color:var(--acid)">✓ Link de Vimeo reconocido</span> · <a href="'+esc(src)+'" target="_blank" rel="noopener" style="color:inherit">ver</a>':'<span style="color:#f87171">No reconozco ese link de Vimeo. Pegá el link del video (vimeo.com/…).</span>';
+  }
+  $('l-video').addEventListener('input',()=>vidPrev($('l-video'),$('l-video-prev')));
+  let VIDLECS=[];
+  $('vid-open').onclick=async()=>{
+    if(!CURSO){toast('Guardá el curso primero',true);return;}
+    const d=await api('labs_list_lecciones',{curso_id:CURSO.id}); VIDLECS=d.lecciones||[];
+    $('vid-rows').innerHTML=VIDLECS.map((l,i)=>'<div style="margin-bottom:10px"><label style="margin-top:0">'+esc(l.orden+' · '+l.titulo)+'</label><input data-vi="'+i+'" value="'+esc(l.video_url||'')+'" placeholder="https://vimeo.com/…"><div class="muted" data-vp="'+i+'" style="font-size:12px;margin-top:4px"></div></div>').join('')||'<p class="muted">Sin lecciones.</p>';
+    $('vid-rows').querySelectorAll('input[data-vi]').forEach(inp=>{ const out=$('vid-rows').querySelector('[data-vp="'+inp.dataset.vi+'"]'); vidPrev(inp,out); inp.addEventListener('input',()=>vidPrev(inp,out)); });
+    $('vid-form').classList.remove('hide'); $('vid-form').scrollIntoView({behavior:'smooth'});
+  };
+  $('vid-cancel').onclick=()=>$('vid-form').classList.add('hide');
+  $('vid-save').onclick=async()=>{
+    const inps=[...$('vid-rows').querySelectorAll('input[data-vi]')];
+    const malos=inps.filter(i=>i.value.trim()&&!vimeoEmbed(i.value));
+    if(malos.length){ toast('Hay '+malos.length+' link(s) que no son de Vimeo',true); malos[0].focus(); return; }
+    let n=0;
+    try{
+      for(const inp of inps){
+        const l=VIDLECS[Number(inp.dataset.vi)]; const nuevo=inp.value.trim()?vimeoEmbed(inp.value):null;
+        if((l.video_url||null)===nuevo) continue;
+        await api('labs_set_video',{id:l.id,video_url:nuevo}); l.video_url=nuevo; n++;
+      }
+      toast(n?('Videos guardados: '+n):'No había cambios'); loadLecciones(CURSO.id);
+    }catch(e){ toast(e.message,true); }
+  };
+
   $('lec-new').onclick=()=>{ if(!CURSO){toast('Guardá el curso primero',true);return;} openLec(null); };
   $('lec-cancel').onclick=()=>$('lec-form').classList.add('hide');
   $('lec-save').onclick=async()=>{
     try{
       const recs=val('l-recursos').split(',').map(s=>s.trim()).filter(Boolean).map(slug=>({slug}));
-      const p={curso_id:CURSO.id,orden:Number(val('l-orden'))||0,titulo:val('l-titulo'),descripcion:val('l-descripcion'),contenido:val('l-contenido')||null,video_url:val('l-video')||null,duracion_seg:Number(val('l-dur'))||null,recursos:recs,es_preview:chk('l-preview')};
+      if(val('l-video')&&!vimeoEmbed(val('l-video'))){ toast('El link del video no es de Vimeo',true); return; }
+      const p={curso_id:CURSO.id,orden:Number(val('l-orden'))||0,titulo:val('l-titulo'),descripcion:val('l-descripcion'),contenido:val('l-contenido')||null,video_url:val('l-video')?vimeoEmbed(val('l-video')):null,duracion_seg:Number(val('l-dur'))||null,recursos:recs,es_preview:chk('l-preview')};
       if(LECCION) p.id=LECCION.id;
       await api('labs_save_leccion',p); toast('Lección guardada'); $('lec-form').classList.add('hide'); loadLecciones(CURSO.id);
     }catch(e){ toast(e.message,true); }

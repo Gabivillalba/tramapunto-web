@@ -75,22 +75,25 @@ async function getCatalogoLabs() {
   const base = process.env.SUPABASE_URL + '/rest/v1/';
   const [cursos, lecs] = await Promise.all([
     fetch(base + 'cursos?publicado=is.true&select=id,slug,titulo,subtitulo,descripcion,nivel,portada_url,gratis,orden,categorias(nombre)&order=orden.asc', { headers: h }).then((r) => (r.ok ? r.json() : [])),
-    fetch(base + 'lecciones?select=curso_id,recursos,es_preview', { headers: h }).then((r) => (r.ok ? r.json() : [])),
+    fetch(base + 'lecciones?select=curso_id,recursos,es_preview,video_url', { headers: h }).then((r) => (r.ok ? r.json() : [])),
   ]);
   const cnt = {};
   (lecs || []).forEach((l) => {
-    const c = cnt[l.curso_id] || (cnt[l.curso_id] = { lecciones: 0, recursos: new Set(), preview: false });
+    const c = cnt[l.curso_id] || (cnt[l.curso_id] = { lecciones: 0, recursos: new Set(), preview: false, videos: 0 });
     c.lecciones++;
+    if (l.video_url) c.videos++;
     (Array.isArray(l.recursos) ? l.recursos : []).forEach((r) => c.recursos.add((r && r.slug) || r));
     if (l.es_preview) c.preview = true;
   });
   return (cursos || []).map((c) => {
-    const k = cnt[c.id] || { lecciones: 0, recursos: new Set(), preview: false };
+    const k = cnt[c.id] || { lecciones: 0, recursos: new Set(), preview: false, videos: 0 };
     return {
       slug: c.slug, titulo: c.titulo, subtitulo: c.subtitulo, descripcion: c.descripcion, nivel: c.nivel,
       portada_url: c.portada_url, gratis: c.gratis, orden: c.orden,
       categoria: (c.categorias && c.categorias.nombre) || null,
       lecciones: k.lecciones, recursos: k.recursos.size, preview: k.preview,
+      // Pendiente de carga: todavía ninguna lección tiene video. Se muestra en gris.
+      pendiente: !k.videos,
     };
   });
 }

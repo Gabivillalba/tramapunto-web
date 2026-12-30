@@ -121,6 +121,9 @@
   .grp.second{margin-top:46px}
   .cover.foto{background-size:cover;background-position:center}
   .cover.foto .ctitle{display:none}
+  .card.pend{opacity:.5;filter:grayscale(1)}
+  .card.pend:hover{transform:none;border-color:var(--line)}
+  .card.pend .card-link{color:var(--muted);cursor:default}
 
   /* --- course cards --- */
   .courses{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
@@ -529,19 +532,19 @@ h1,h2{letter-spacing:-.01em}
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // Título de tapa: última palabra en verde, como el diseño original.
   const tapa=t=>{ const w=String(t||'').split(' '); if(w.length<2) return esc(t); const u=w.pop(); return esc(w.join(' '))+' <em>'+esc(u)+'</em>'; };
-  const BADGE={'creativos-ugc-realistas':['nuevo','Lo más pedido'],'creativos-animados':['premium','Premium']};
+  const BADGE={'creativos-ugc-realistas':['nuevo','Lo más pedido'],'creativos-ugc-ia':['premium','Premium'],'creativos-animados':['premium','Premium']};
   const card=(c,i)=>{
-    const b=BADGE[c.slug];
+    const b=c.pendiente?['pronto','Próximamente']:BADGE[c.slug];
     const cover=c.portada_url
       ? '<div class="cover foto" style="background-image:url(\''+esc(c.portada_url)+'\')">'
       : '<div class="cover c'+((i%5)+1)+'">';
     const meta=[c.lecciones?c.lecciones+' lecciones':'', c.recursos?c.recursos+' recursos':'', c.nivel||''].filter(Boolean)
       .map(m=>'<span>'+esc(m)+'</span>').join('<span class="sep"></span>');
-    return '<article class="card">'+cover+(b?'<span class="badge '+b[0]+'">'+b[1]+'</span>':'')
+    return '<article class="card'+(c.pendiente?' pend':'')+'">'+cover+(b?'<span class="badge '+b[0]+'">'+b[1]+'</span>':'')
       +'<span class="ctitle">'+tapa(c.titulo)+'</span></div>'
       +'<div class="card-body"><h3>'+esc(c.titulo)+'</h3><p>'+esc(c.subtitulo||c.descripcion||'')+'</p>'
       +'<div class="meta">'+meta+'</div>'
-      +'<a href="/leccion.html?curso='+encodeURIComponent(c.slug)+'" class="card-link">'+(c.preview?'Ver la clase gratis':'Empezar')+'</a></div></article>';
+      +(c.pendiente?'<span class="card-link">Pendiente de carga</span>':'<a href="/leccion.html?curso='+encodeURIComponent(c.slug)+'" class="card-link">'+(c.preview?'Ver la clase gratis':'Empezar')+'</a>')+'</div></article>';
   };
   fetch('/api/precios?labs=catalogo').then(r=>r.ok?r.json():null).then(d=>{
     const cursos=(d&&d.cursos)||[]; if(!cursos.length) return;
@@ -549,10 +552,12 @@ h1,h2{letter-spacing:-.01em}
     const creadores=cursos.filter(c=>c.categoria!=='Para marcas');
     const estrella=creadores.filter(c=>BADGE[c.slug]);
     const resto=creadores.filter(c=>!BADGE[c.slug]);
+    // Primero lo que ya se puede ver; lo pendiente de carga va al final de cada grupo.
+    const listos=a=>a.filter(c=>!c.pendiente).concat(a.filter(c=>c.pendiente));
     let n=0, html='';
-    if(estrella.length) html+='<p class="grp">Cursos estrella</p><div class="featured">'+estrella.map(c=>card(c,n++)).join('')+'</div>';
-    if(resto.length) html+='<p class="grp second">Para crear el contenido</p><div class="courses">'+resto.map(c=>card(c,n++)).join('')+'</div>';
-    if(marcas.length) html+='<p class="grp second">Para marcas</p><div class="courses">'+marcas.map(c=>card(c,n++)).join('')+'</div>';
+    if(estrella.length) html+='<p class="grp">Cursos estrella</p><div class="featured">'+listos(estrella).map(c=>card(c,n++)).join('')+'</div>';
+    if(resto.length) html+='<p class="grp second">Para crear el contenido</p><div class="courses">'+listos(resto).map(c=>card(c,n++)).join('')+'</div>';
+    if(marcas.length) html+='<p class="grp second">Para marcas</p><div class="courses">'+listos(marcas).map(c=>card(c,n++)).join('')+'</div>';
     const el=document.getElementById('catalogo'); if(el) el.innerHTML=html;
     const ct=document.getElementById('cursos-count'); if(ct) ct.innerHTML='<b>'+cursos.length+' cursos</b> · acceso con la suscripción';
   }).catch(()=>{});

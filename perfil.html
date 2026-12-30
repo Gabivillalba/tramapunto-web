@@ -1460,6 +1460,14 @@ function bajaPostulacion(id){
 
 // ── TRAMA. LABS (vista del creador) ──
 function labsCursoRow(c,unlocked){
+  if(c.pendiente){
+    const escapeHTML=v=>String(v==null?'':v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    const m=[c.lecciones?c.lecciones+' lecciones':'',c.nivel||''].filter(Boolean).join(' · ');
+    return `<div style="background:var(--g1);border:1px solid #1a1a1a;border-radius:10px;padding:1rem 1.1rem;display:flex;align-items:center;gap:1rem;opacity:.5;filter:grayscale(1)">
+      <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:.9rem;color:var(--white)">${escapeHTML(c.titulo||'')}</div><div style="font-size:.72rem;color:var(--muted2);margin-top:.2rem">${escapeHTML(m)}</div></div>
+      <span style="font-size:.66rem;font-weight:900;color:var(--muted2);border:1px solid #2a2a2a;padding:.4rem .7rem;border-radius:999px;white-space:nowrap;text-transform:uppercase">Próximamente</span>
+    </div>`;
+  }
   const lvl=c.nivel?c.nivel.charAt(0).toUpperCase()+c.nivel.slice(1):'';
   const prog=unlocked?`<div style="margin-top:.55rem;display:flex;align-items:center;gap:.6rem">
       <div style="flex:1;height:6px;background:#1a1a1a;border-radius:999px;overflow:hidden"><div style="height:100%;width:${c.pct||0}%;background:var(--green)"></div></div>

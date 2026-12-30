@@ -455,11 +455,15 @@ export default async function handler(req, res) {
 
       // — Limpiar cuentas de Auth sin perfil (huérfanas) —
       case 'limpiar_huerfanas': {
-        const [creators, marcas] = await Promise.all([
+        // Ejecutivos y gente sumada a sus campañas (equipo, marca) tienen cuenta sin fila en
+        // creators/marcas: no son huérfanas.
+        const [creators, marcas, ejecutivos, miembros] = await Promise.all([
           sb('creators?select=email').catch(() => []),
           sb('marcas?select=email').catch(() => []),
+          sb('ejecutivos?select=email').catch(() => []),
+          sb('ej_miembros?select=email').catch(() => []),
         ]);
-        const conPerfil = new Set([...(creators || []), ...(marcas || [])].map(x => String(x.email || '').toLowerCase()).filter(Boolean));
+        const conPerfil = new Set([...(creators || []), ...(marcas || []), ...(ejecutivos || []), ...(miembros || [])].map(x => String(x.email || '').toLowerCase()).filter(Boolean));
         const borrados = [];
         let page = 1, revisados = 0;
         while (page <= 30) {

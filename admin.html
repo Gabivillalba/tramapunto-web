@@ -766,7 +766,7 @@ h1,h2{letter-spacing:-.01em}
   <div class="tab-view" id="viewEjecutivos">
     <div style="padding:1.5rem;max-width:860px">
       <div style="font-size:1.1rem;font-weight:900;color:var(--white);margin-bottom:.35rem">Ejecutivos de cuentas</div>
-      <div style="font-size:.8rem;color:var(--muted2);margin-bottom:1rem;line-height:1.5">Quien esté acá activo ve el panel de campañas en <strong>/ejecutivo</strong>: crea campañas, suma a su equipo y a la marca, y sigue todo del brief a las piezas. Tiene que entrar con una cuenta de TRAMA. con este mismo mail.</div>
+      <div style="font-size:.8rem;color:var(--muted2);margin-bottom:1rem;line-height:1.5">Quien esté acá activo ve la Gestión de cuentas en <strong>/ejecutivo</strong>: crea campañas, suma a su equipo y a la marca, y sigue todo del brief a las piezas. Tiene que entrar con una cuenta de TRAMA. con este mismo mail.</div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
         <input id="ejEmail" type="email" placeholder="mail" style="flex:1 1 220px;padding:.6rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px">
         <input id="ejNombre" placeholder="nombre" style="flex:1 1 160px;padding:.6rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px">
@@ -1140,8 +1140,8 @@ function ejSecHtml(c){
   const on=esEjCreator(c);
   return `<div class="det-stitle">Ejecutivo de cuentas</div>
     <p style="font-size:.72rem;color:var(--muted);line-height:1.5;margin-bottom:.6rem">${on
-      ?'Además de su perfil de creador, puede crear y llevar campañas desde el <strong>Panel de campañas</strong> (/ejecutivo). Entra con la misma cuenta y ve los dos.'
-      :'Activalo si esta persona también va a llevar campañas como ejecutivo de cuentas. Mantiene su perfil de creador y suma el Panel de campañas con la misma cuenta.'}</p>
+      ?'Además de su perfil de creador, puede crear y llevar campañas desde <strong>Gestión de cuentas</strong> (/ejecutivo). Entra con la misma cuenta y ve los dos.'
+      :'Activalo si esta persona también va a llevar campañas como ejecutivo de cuentas. Mantiene su perfil de creador y suma la Gestión de cuentas con la misma cuenta.'}</p>
     <button class="btn-sm" onclick="toggleEjCreator('${c.id}',this)">${on?'Quitar el panel de ejecutivo':'Activar como ejecutivo de cuentas'}</button>`;
 }
 async function toggleEjCreator(id,btn){

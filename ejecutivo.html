@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Campañas — TRAMA.</title>
+<title>Gestión de cuentas — TRAMA.</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -214,14 +214,14 @@ function vTop(){
       ${[['juli@agencia.com','Juli, ejecutiva'],['fer@estudio.com','Fer, diseñador del equipo'],['ana@lumenskin.com','Lumen Skin, marca'],['mora@gmail.com','Mora, creadora']].map(([v,t])=>`<option value="${v}"${S.demoAs===v?' selected':''}>${t}</option>`).join('')}
     </select></div>`:'';
   const who=S.init?(S.init.ejecutivo?esc(S.init.ejecutivo.nombre):esc(S.init.email)):'';
-  return demoBar+`<header class="top"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><a class="logo" href="/">TRAMA.</a><span class="sub">Panel de campañas</span></div>
+  return demoBar+`<header class="top"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><a class="logo" href="/">TRAMA.</a><span class="sub">Gestión de cuentas</span></div>
   <div class="top-r"><span>${who}</span>${DEMO?'':'<a class="btn sm" href="/perfil.html">Mi perfil</a><button class="btn sm" data-a="salir">Salir</button>'}</div></header>`;
 }
 
 function vLogin(){
   return `<header class="top"><a class="logo" href="/">TRAMA.</a></header>
   <form class="login" id="fLogin">
-    <h1 class="big" style="font-size:36px">Panel de campañas</h1>
+    <h1 class="big" style="font-size:36px">Gestión de cuentas</h1>
     <p class="note" style="margin:0">Entrá con tu cuenta de TRAMA. Si te sumaron a una campaña, usá el mail donde te llegó la invitación.</p>
     <div><label class="lbl" for="lEmail">Mail</label><input id="lEmail" type="email" autocomplete="email" required></div>
     <div><label class="lbl" for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>

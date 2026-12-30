@@ -550,7 +550,7 @@ function saveSession(access, refresh){
   if(refresh) localStorage.setItem('sb_refresh', refresh);
 }
 function clearSession(){
-  ['sb_token','sb_refresh','trama_creator','trama_marca'].forEach(k=>localStorage.removeItem(k));
+  ['sb_token','sb_refresh','trama_creator','trama_marca','trama_tipo','trama_panel_camp'].forEach(k=>localStorage.removeItem(k));
 }
 
 async function sbFetch(path, method='GET', body=null, token=null){
@@ -1022,6 +1022,12 @@ function buildTabs(){
   document.getElementById('tabMenuList').innerHTML = TABS.map((t,pos)=>
     `<button class="tab-menu-item${pos===0?' active':''}" data-i="${t.i}" role="menuitem" onclick="selectTab(${t.i})">${t.l}</button>`
   ).join('');
+  try{ localStorage.setItem('trama_tipo', userType||''); localStorage.setItem('trama_panel_camp', userPanelCamp?'1':'0'); }catch(_){}
+  // Abrir una sección puntual desde afuera (p. ej. el menú de TRAMA. LABS): /perfil.html?seccion=<i>
+  const _sec=new URLSearchParams(location.search).get('seccion');
+  const _want=_sec!==null&&_sec!==''?Number(_sec):NaN;
+  if(_want===9){ location.href='/tramalabs.html'; return; }
+  if(!isNaN(_want) && TABS.some(t=>t.i===_want)){ irATab(_want); return; }
   selectTab(TABS[0].i);
 }
 

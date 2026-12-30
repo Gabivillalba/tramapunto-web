@@ -1518,6 +1518,10 @@ async function loadLabsPanel(wrapId){
         ${statCard(vistas,'Lecciones vistas')}
         ${statCard(certs.length,'Certificados')}
       </div>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <a href="/biblioteca.html" style="flex:1;min-width:180px;display:flex;align-items:center;gap:.6rem;background:#141409;border:1px solid #2a2a14;border-radius:12px;padding:.9rem 1rem;color:var(--white);text-decoration:none;font-weight:800;font-size:.9rem">🧠 Biblioteca de prompts<span style="margin-left:auto;color:var(--green)">→</span></a>
+        <a href="/recursos.html" style="flex:1;min-width:180px;display:flex;align-items:center;gap:.6rem;background:#141409;border:1px solid #2a2a14;border-radius:12px;padding:.9rem 1rem;color:var(--white);text-decoration:none;font-weight:800;font-size:.9rem">📎 Recursos<span style="margin-left:auto;color:var(--green)">→</span></a>
+      </div>
       <div style="display:flex;flex-direction:column;gap:.7rem">${cursos.map(c=>labsCursoRow(c,true)).join('')||'<div class="empty-state" style="padding:1.5rem"><div>🎬</div>Pronto vas a ver tus cursos acá.</div>'}</div>
     </div>`;
     return;

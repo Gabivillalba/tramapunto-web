@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recursos — TRAMA. LABS</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0A0A0A;--surface:#141414;--surface-2:#191919;--line:#2A2A28;--ink:#F2F2F0;--muted:#8E8E88;--acid:#C8FF1A;--acid-dim:#9ec219;--maxw:1000px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  a{color:inherit;text-decoration:none}
+  .display{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;line-height:.95}
+  header{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;height:62px}
+  .brand{display:flex;align-items:baseline;gap:2px;font-family:'Anton',sans-serif;font-size:21px}
+  .brand .dot{color:var(--acid)}
+  .brand .labs{color:var(--muted);margin-left:7px;font-size:13px;letter-spacing:.18em;align-self:center}
+  .nav a.back{font-size:13.5px;color:var(--muted);margin-left:auto}
+  .nav a.back:hover{color:var(--ink)}
+  .hero{padding:48px 0 26px}
+  .hero .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.16em;background:var(--acid);color:#0A0A0A;padding:5px 10px;border-radius:6px;margin-bottom:18px}
+  .hero h1{font-size:clamp(40px,7vw,78px);margin-bottom:14px}
+  .hero p{color:var(--muted);font-size:17px;max-width:56ch}
+  .hero p b{color:var(--ink)}
+  .toolbar{display:flex;gap:10px;margin:8px 0 26px}
+  .toolbar input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:var(--ink);font:inherit;font-size:14px}
+  .toolbar input:focus{outline:0;border-color:var(--acid-dim)}
+  .group{margin:0 0 34px}
+  .group h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .item.off{opacity:.5}
+  .item .ic{flex:none;width:38px;height:38px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center}
+  .item .ic svg{width:18px;height:18px;fill:none;stroke:var(--acid);stroke-width:1.8}
+  .item .rt{flex:1;min-width:0}
+  .item .rt b{display:block;font-size:15px}
+  .item .rt span{display:block;color:var(--muted);font-size:13px}
+  .btn{flex:none;font:inherit;font-size:13px;font-weight:800;background:var(--acid);color:#0A0A0A;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  .soon{flex:none;font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .msg{color:var(--muted);padding:30px 0;font-size:15px}
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+  @media (max-width:640px){ .item{flex-wrap:wrap} .item .rt{flex-basis:calc(100% - 52px)} .btn,.soon{margin-left:52px} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="/tramalabs.html" class="brand">TRAMA<span class="dot">.</span><span class="labs">LABS</span></a>
+    <a href="/tramalabs.html#cursos" class="back">← Volver a los cursos</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="tag">Banco de recursos</span>
+    <h1 class="display">Recursos</h1>
+    <p>Las plantillas, checklists y guías de todos los cursos en un solo lugar. Se abren <b>en modo solo lectura</b>, con tu nombre de marca de agua.</p>
+  </div>
+  <div class="toolbar"><input id="q" type="search" placeholder="Buscar recurso…" autocomplete="off"></div>
+  <div id="out"><p class="msg">Cargando recursos…</p></div>
+</div>
+
+<footer>Recursos de TRAMA. LABS · se suman con cada curso nuevo.</footer>
+
+<script>
+(function(){
+  const token=(function(){ try{return localStorage.getItem('sb_token')}catch(e){return null} })();
+  if(!token){ location.href='/perfil.html?next='+encodeURIComponent(location.pathname); return; }
+  const out=document.getElementById('out');
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ICON='<span class="ic"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6zM14 2v4h4"/></svg></span>';
+  let activa=false, todos=[];
+
+  async function api(body){
+    const r=await fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    return {status:r.status, data:d};
+  }
+
+  function pintar(q){
+    q=(q||'').trim().toLowerCase();
+    const lista=todos.filter(r=>!q || (r.titulo+' '+r.descripcion+' '+(r.cursos||[]).join(' ')).toLowerCase().includes(q));
+    if(!lista.length){ out.innerHTML='<p class="msg">'+(todos.length?'No hay recursos con esa búsqueda.':'Todavía no hay recursos cargados.')+'</p>'; return; }
+    // Agrupa por el primer curso que usa el recurso; los listos primero en cada grupo.
+    const grupos={}, orden=[];
+    lista.forEach(r=>{ const g=(r.cursos&&r.cursos[0])||'Otros recursos'; if(!grupos[g]){ grupos[g]=[]; orden.push(g); } grupos[g].push(r); });
+    out.innerHTML=orden.map(g=>{
+      const items=grupos[g].slice().sort((a,b)=>(b.disponible?1:0)-(a.disponible?1:0));
+      return '<section class="group"><h2 class="display">'+esc(g)+'</h2><div class="list">'+items.map(r=>{
+        const otros=(r.cursos||[]).slice(1);
+        const sub=[r.descripcion, otros.length?'También en: '+otros.join(', '):''].filter(Boolean).join(' · ');
+        const accion=!r.disponible ? '<span class="soon">Próximamente</span>'
+          : activa ? '<button class="btn" data-id="'+esc(r.id)+'">Ver</button>'
+          : '<a class="btn" href="/tramalabs.html#precio">Desbloquear</a>';
+        return '<div class="item'+(r.disponible?'':' off')+'">'+ICON+'<div class="rt"><b>'+esc(r.titulo)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>'+accion+'</div>';
+      }).join('')+'</div></section>';
+    }).join('');
+  }
+
+  out.addEventListener('click', async e=>{
+    const b=e.target.closest('button.btn[data-id]'); if(!b) return;
+    // Se abre la pestaña al toque (si no, Safari la bloquea) y después se le pone el archivo.
+    const w=window.open('','_blank');
+    b.disabled=true; const {status:st, data:d}=await api({labs:'recurso', recurso_id:b.dataset.id}); b.disabled=false;
+    if(st===402){ if(w) w.close(); location.href='/tramalabs.html#precio'; return; }
+    if(d&&d.recurso&&d.recurso.archivo_url){ if(w){ w.opener=null; w.location.href=d.recurso.archivo_url; } else location.href=d.recurso.archivo_url; }
+    else { if(w) w.close(); alert((d&&d.error)||'No se pudo abrir el recurso.'); }
+  });
+  document.getElementById('q').addEventListener('input',e=>pintar(e.target.value));
+
+  (async function(){
+    try{
+      const {status:st, data:d}=await api({labs:'recursos'});
+      if(st===401){ location.href='/perfil.html?next='+encodeURIComponent(location.pathname); return; }
+      if(!d||!d.ok){ out.innerHTML='<p class="msg">No pudimos cargar los recursos ahora. Probá de nuevo en un rato.</p>'; return; }
+      activa=d.suscripcion==='activa'; todos=d.recursos||[]; pintar('');
+    }catch(err){ out.innerHTML='<p class="msg">No pudimos cargar los recursos ahora. Probá de nuevo en un rato.</p>'; }
+  })();
+})();
+</script>
+<script src="/labs-menu.js" defer></script>
+</body>
+</html>

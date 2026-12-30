@@ -1,4 +1,4 @@
-// TRAMA. LABS — menú del perfil dentro de LABS (hub, lección y biblioteca).
+// TRAMA. LABS — menú del perfil dentro de LABS (hub, lección, biblioteca y recursos).
 // Si la persona inició sesión, suma en el encabezado un botón "Menú" con las
 // mismas secciones de su perfil, que abren /perfil.html en esa sección.
 (function(){
@@ -12,7 +12,13 @@
     ? [['👤 Mi cuenta',0],['🔗 Contactos comprados',2],['📋 Mis campañas',4],['🧵 LABS',-1],['☆ Favoritos',1],['✏️ Editar',3]]
     : [['👤 Mi perfil',0],['💼 Me compraron',5],['📋 Campañas',7],['📊 Resultados',8],['🛒 Mis compras',6],['🔥 Liga',1],['🧵 LABS',-1],['🔗 Mis redes',2],['✏️ Editar',4]];
   if(panel) items.splice(1,0,['🗂️ Gestión de cuentas',20]);
-  const href=i=> i===-1 ? '/tramalabs.html' : '/perfil.html?seccion='+i;
+  // Accesos de LABS: el hub, la biblioteca de prompts y el banco de recursos.
+  const labsIdx=items.findIndex(x=>x[1]===-1);
+  items.splice(labsIdx+1,0,['🧠 Biblioteca de prompts',-2],['📎 Recursos',-3]);
+  const LABS_HREF={'-1':'/tramalabs.html','-2':'/biblioteca.html','-3':'/recursos.html'};
+  const href=i=> i<0 ? LABS_HREF[i] : '/perfil.html?seccion='+i;
+  const aqui=location.pathname.replace(/\/$/,'');
+  const actual=i=> i<0 && LABS_HREF[i]===aqui;
 
   const css=document.createElement('style');
   css.textContent='.pm-wrap{position:relative;flex:none}'
@@ -28,7 +34,7 @@
 
   const w=document.createElement('div'); w.className='pm-wrap';
   w.innerHTML='<button class="pm-btn" type="button" aria-haspopup="true" aria-expanded="false">☰ Menú</button><div class="pm-list" role="menu">'
-    +items.map(([l,i])=>'<a role="menuitem" href="'+href(i)+'"'+(i===-1?' class="on"':'')+'>'+l+'</a>').join('')+'</div>';
+    +items.map(([l,i])=>'<a role="menuitem" href="'+href(i)+'"'+(actual(i)?' class="on"':'')+'>'+l+'</a>').join('')+'</div>';
   const btn=w.querySelector('.pm-btn');
   btn.addEventListener('click',e=>{ e.stopPropagation(); const o=w.classList.toggle('open'); btn.setAttribute('aria-expanded',o?'true':'false'); });
   document.addEventListener('click',e=>{ if(!w.contains(e.target)){ w.classList.remove('open'); btn.setAttribute('aria-expanded','false'); } });

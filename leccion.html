@@ -85,6 +85,17 @@
   .resitem .lock{color:var(--muted-2);font-size:11.5px;display:flex;align-items:center;gap:5px}
   .resitem .lock svg{width:12px;height:12px;stroke:var(--muted-2);fill:none;stroke-width:2}
 
+  /* texto de la lección */
+  .lesson-body{margin:22px 2px 0;max-width:72ch;color:#d9d9d2;font-size:15px;line-height:1.7}
+  .lesson-body p{margin:0 0 14px}
+  .lesson-body ul{margin:0 0 14px 20px}
+  .lesson-body li{margin:0 0 6px}
+  .sinvideo{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);font-size:14px;z-index:1}
+  .sinvideo b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+  .li.lock{opacity:.5}
+  .li.lock .mk{border-style:dashed}
+  a.li{color:inherit;text-decoration:none}
+
   /* curriculum sidebar */
   .curri{position:sticky;top:78px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .curri .ch{padding:16px 17px;border-bottom:1px solid var(--line)}
@@ -166,6 +177,8 @@ h1,h2{letter-spacing:-.01em}
       <p>Cómo abrir el video para que no te pasen de largo: el patrón de interrupción, la promesa y el error más común que mata el alcance. Practicá con el ejercicio del final.</p>
     </div>
 
+    <div class="lesson-body" id="lesson-body" hidden></div>
+
     <div class="actions">
       <button class="btn acid" id="complete">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
@@ -242,54 +255,117 @@ h1,h2{letter-spacing:-.01em}
   document.getElementById('player').addEventListener('contextmenu', e=>e.preventDefault());
 </script>
 
-<!-- TRAMA. LABS — wiring de la lección (login + contenido gated + completar) -->
+<!-- TRAMA. LABS — wiring de la lección (login + contenido gated + temario + completar) -->
 <script>
 (function(){
   const params=new URLSearchParams(location.search);
   const leccionId=params.get('id');
-  if(!leccionId) return; // sin id: queda el contenido de muestra (demo)
+  const cursoSlug=params.get('curso');
+  if(!leccionId && !cursoSlug){ location.replace('/tramalabs.html#cursos'); return; }
   const getToken=()=>{ try{return localStorage.getItem('sb_token')}catch(e){return null} };
   const token=getToken();
   if(!token){ location.href='/perfil.html?next='+encodeURIComponent(location.pathname+location.search); return; }
 
-  function wm(id){ const el=document.getElementById('wm'); if(!el) return; const marks=[id,'Propiedad de TRAMA.']; el.innerHTML=Array.from({length:60}).map((_,i)=>'<span>'+marks[i%2]+'</span>').join(''); }
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const mmss=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';
+  const CHECK='<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>';
+  function wm(id){ const el=document.getElementById('wm'); if(!el) return; const marks=[id,'Propiedad de TRAMA.']; el.innerHTML=Array.from({length:60}).map((_,i)=>'<span>'+esc(marks[i%2])+'</span>').join(''); }
   async function api(body){ const r=await fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)}); return {status:r.status, data: await r.json().catch(()=>({}))}; }
+  // Texto plano → párrafos; las líneas que empiezan con "- " o "• " son viñetas.
+  function texto(t){
+    return String(t||'').trim().split(/\n\s*\n/).map(bl=>{
+      const ls=bl.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(ls.length && ls.every(x=>/^[-•]\s/.test(x))) return '<ul>'+ls.map(x=>'<li>'+esc(x.replace(/^[-•]\s*/,''))+'</li>').join('')+'</ul>';
+      return '<p>'+ls.map(esc).join('<br>')+'</p>';
+    }).join('');
+  }
+
+  // Mientras carga, se esconde el contenido de muestra del diseño.
+  const main=document.querySelector('.lesson-head'); const items=document.getElementById('items');
+  if(items) items.innerHTML=''; if(main) main.style.visibility='hidden';
+
+  let D=null;
+  function pintarTemario(){
+    const T=D.temario||[], L=D.leccion;
+    const hechas=T.filter(x=>x.completada).length;
+    const ct=document.querySelector('.curri .ct'); if(ct) ct.innerHTML='<span class="star">★</span> '+esc(D.curso.titulo);
+    const pb=document.getElementById('pbar'); if(pb) pb.style.width=(T.length?Math.round(hechas*100/T.length):0)+'%';
+    const pp=document.getElementById('ppct'); if(pp) pp.textContent=hechas+'/'+T.length;
+    if(items) items.innerHTML=T.map(x=>{
+      const cls='li'+(x.completada?' done':'')+(x.id===L.id?' active':'')+(x.bloqueada?' lock':'');
+      const inner='<span class="mk">'+(x.completada?CHECK:'')+'</span><span class="lt">'+esc(x.titulo)+'</span><span class="dur">'+(x.bloqueada?'🔒':mmss(x.duracion_seg))+'</span>';
+      return x.bloqueada ? '<a class="'+cls+'" href="/tramalabs.html#precio">'+inner+'</a>'
+                         : '<a class="'+cls+'" href="/leccion.html?id='+encodeURIComponent(x.id)+'">'+inner+'</a>';
+    }).join('');
+  }
 
   (async()=>{
-    const {status, data}=await api({labs:'leccion', leccion_id:leccionId});
+    const {status, data}=await api(leccionId?{labs:'leccion', leccion_id:leccionId}:{labs:'leccion', curso_slug:cursoSlug});
     if(status===402 || (data&&data.necesitaSuscripcion)){ location.href='/tramalabs.html#precio'; return; }
-    if(!data||!data.leccion) return;
-    const L=data.leccion;
-    if(data.marca_agua) wm(data.marca_agua);
-    const h=document.querySelector('.lesson-head h1'); if(h&&L.titulo) h.textContent=L.titulo;
-    const p=document.querySelector('.lesson-head p'); if(p&&L.descripcion) p.textContent=L.descripcion;
-    // Video embed (Vimeo) dentro del player, debajo de la marca de agua
+    if(!data||!data.leccion){ location.replace('/tramalabs.html#cursos'); return; }
+    D=data; const L=data.leccion, T=data.temario||[];
+    if(!leccionId) history.replaceState(null,'','/leccion.html?id='+encodeURIComponent(L.id));
+    document.title=L.titulo+' — TRAMA. LABS';
+    wm(data.marca_agua||'');
+    const pos=T.findIndex(x=>x.id===L.id);
+    const crumb=document.querySelector('.lesson-head .crumb'); if(crumb) crumb.innerHTML='Lección <b>'+(pos+1)+'</b> de '+T.length+' · '+esc(data.curso.titulo);
+    const h=document.querySelector('.lesson-head h1'); if(h) h.textContent=L.titulo;
+    const p=document.querySelector('.lesson-head p'); if(p) p.textContent=L.descripcion||'';
+    if(main) main.style.visibility='';
+    const body=document.getElementById('lesson-body');
+    if(body && L.contenido){ body.innerHTML=texto(L.contenido); body.hidden=false; }
+
+    // Video (Vimeo o URL de embed). Sin video: aviso en el reproductor.
+    const pw=document.getElementById('player');
+    pw.querySelector('.controls')?.remove();
+    const poster=pw.querySelector('.poster');
     if(L.video_url){
-      const pw=document.getElementById('player');
       const src=/^https?:/.test(L.video_url)?L.video_url:('https://player.vimeo.com/video/'+String(L.video_url).replace(/\D/g,''));
       const ifr=document.createElement('iframe'); ifr.src=src; ifr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;z-index:1'; ifr.allow='autoplay; fullscreen; picture-in-picture'; ifr.allowFullscreen=true;
-      pw.querySelector('.controls')?.remove();
-      const poster=pw.querySelector('.poster'); if(poster) poster.replaceWith(ifr); else pw.prepend(ifr);
+      if(poster) poster.replaceWith(ifr); else pw.prepend(ifr);
+    } else {
+      const d=document.createElement('div'); d.className='sinvideo'; d.innerHTML='<div><b>El video de esta lección está en producción.</b>Mientras tanto, tenés el contenido completo acá abajo.</div>';
+      if(poster) poster.replaceWith(d); else pw.prepend(d);
     }
-    if(Array.isArray(L.recursos)&&L.recursos.length){
-      const rl=document.querySelector('.reslist');
-      if(rl) rl.innerHTML=L.recursos.map(r=>'<div class="resitem"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6zM14 2v4h4"/></svg></span><div class="rt"><b>'+((r&&r.titulo)||'Recurso')+'</b></div><span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> solo lectura</span><button class="view">Ver</button></div>').join('');
+
+    // Siguiente lección
+    const nx=document.querySelector('.actions .next');
+    const sig=T.slice(pos+1).find(x=>!x.bloqueada);
+    if(nx){ if(sig){ nx.href='/leccion.html?id='+encodeURIComponent(sig.id); nx.textContent='Siguiente lección: '+sig.titulo+' →'; } else if(pos===T.length-1){ nx.href='/tramalabs.html#cursos'; nx.textContent='Volver a los cursos →'; } else { nx.href='/tramalabs.html#precio'; nx.textContent='Desbloqueá el resto del curso →'; } }
+
+    // Recursos (se abren desde el banco, solo lectura)
+    const res=document.querySelector('.res'); const rl=document.querySelector('.reslist');
+    const recs=Array.isArray(L.recursos)?L.recursos:[];
+    if(!recs.length){ if(res) res.style.display='none'; }
+    else if(rl){
+      rl.innerHTML=recs.map(r=>'<div class="resitem"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6zM14 2v4h4"/></svg></span><div class="rt"><b>'+esc(r.titulo)+'</b>'+(r.descripcion?'<span>'+esc(r.descripcion)+'</span>':'')+'</div>'
+        +(r.disponible&&r.id?'<span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> solo lectura</span><button class="view" data-id="'+esc(r.id)+'">Ver</button>':'<span class="lock">Pronto</span>')+'</div>').join('');
+      rl.addEventListener('click', async e=>{
+        const b=e.target.closest('.view'); if(!b) return;
+        b.disabled=true; const {status:st, data:d}=await api({labs:'recurso', recurso_id:b.dataset.id}); b.disabled=false;
+        if(st===402){ location.href='/tramalabs.html#precio'; return; }
+        if(d&&d.recurso&&d.recurso.archivo_url) window.open(d.recurso.archivo_url,'_blank','noopener');
+      });
+    }
+    pintarTemario();
+
+    // Botón "completar": handler real (reemplaza el de la demo)
+    const old=document.getElementById('complete');
+    if(old){
+      const btn=old.cloneNode(true); old.replaceWith(btn);
+      const marcar=()=>{ btn.classList.add('done'); btn.innerHTML=CHECK.replace('<svg','<svg fill="none" stroke="currentColor" stroke-width="2.4"')+' Completada'; };
+      if(L.completada) marcar();
+      btn.addEventListener('click', async ()=>{
+        if(btn.classList.contains('done')) return;
+        const {data:c}=await api({labs:'completar', leccion_id:L.id});
+        if(!c||!c.ok) return;
+        marcar();
+        const it=T.find(x=>x.id===L.id); if(it) it.completada=true; pintarTemario();
+        const t=document.getElementById('toast'); if(t){ t.textContent='✓ Lección completada'+(c.sumado?' · +'+c.sumado+' puntos a tu Liga':''); t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+        if(c.curso_completo && c.certificado){ setTimeout(()=>{ if(confirm('¡Completaste el curso! ¿Ver tu certificado?')) location.href='/certificado.html?codigo='+encodeURIComponent(c.certificado); }, 900); }
+      });
     }
   })();
-
-  // Botón "completar": handler real (reemplaza el de la demo)
-  const old=document.getElementById('complete');
-  if(old){
-    const btn=old.cloneNode(true); old.replaceWith(btn);
-    btn.addEventListener('click', async ()=>{
-      if(btn.classList.contains('done')) return;
-      const {data}=await api({labs:'completar', leccion_id:leccionId});
-      if(!data||!data.ok) return;
-      btn.classList.add('done'); btn.innerHTML='✓ Completada';
-      const t=document.getElementById('toast'); if(t){ t.textContent='✓ Lección completada'+(data.sumado?' · +'+data.sumado+' puntos a tu Liga':''); t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
-      if(data.curso_completo && data.certificado){ setTimeout(()=>{ if(confirm('¡Completaste el curso! ¿Ver tu certificado?')) location.href='/certificado.html?codigo='+encodeURIComponent(data.certificado); }, 900); }
-    });
-  }
 })();
 </script>
 </body>

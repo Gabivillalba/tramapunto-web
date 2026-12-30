@@ -8,6 +8,7 @@
 // El OAuth vive acá (y no en un archivo nuevo) para no pasar el límite de 12 funciones.
 import { encrypt } from '../lib/mp-crypto.js';
 import { presignPutUrl, buildMediaTarget } from '../lib/r2-presign.js';
+import BIBLIOTECA from './_data/biblioteca.js';
 
 const SB_URL     = process.env.SUPABASE_URL;
 const SB_SERVICE = process.env.SUPABASE_SERVICE_KEY;
@@ -284,20 +285,49 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, suscripcion: activa ? 'activa' : 'inactiva', vigencia_hasta: sub ? sub.vigencia_hasta : null, cursos: out, certificados: certs });
       }
 
-      // Contenido gated de una lección (video + recursos)
+      // Contenido gated de una lección (video + texto + recursos) + temario del curso.
+      // Acepta leccion_id, o curso_slug para abrir la primera lección pendiente
+      // (si no hay suscripción, la primera lección de muestra del curso).
       if (op === 'leccion') {
-        const id = String(req.body.leccion_id || '');
-        if (!id) return res.status(400).json({ error: 'Falta la lección' });
-        const lec = (await sbGet(`lecciones?id=eq.${encodeURIComponent(id)}&limit=1&select=id,curso_id,titulo,descripcion,video_url,duracion_seg,recursos,es_preview`))[0];
-        if (!lec) return res.status(404).json({ error: 'Lección no encontrada' });
-        const cur = (await sbGet(`cursos?id=eq.${encodeURIComponent(lec.curso_id)}&limit=1&select=gratis`))[0];
-        const abierta = lec.es_preview || (cur && cur.gratis);
-        if (!abierta && !(await labsSubActiva(enc))) {
+        let id = String(req.body.leccion_id || '');
+        const slug = String(req.body.curso_slug || '');
+        let cur = null;
+        if (!id && slug) {
+          cur = (await sbGet(`cursos?slug=eq.${encodeURIComponent(slug)}&publicado=is.true&limit=1&select=id,slug,titulo,gratis`))[0];
+          if (!cur) return res.status(404).json({ error: 'Curso no encontrado' });
+        }
+        const activa = await labsSubActiva(enc);
+        let lec = id ? (await sbGet(`lecciones?id=eq.${encodeURIComponent(id)}&limit=1&select=*`))[0] : null;
+        if (id && !lec) return res.status(404).json({ error: 'Lección no encontrada' });
+        if (!cur) cur = (await sbGet(`cursos?id=eq.${encodeURIComponent(lec.curso_id)}&limit=1&select=id,slug,titulo,gratis`))[0];
+        const temario = (await sbGet(`lecciones?curso_id=eq.${encodeURIComponent(cur.id)}&select=id,orden,titulo,duracion_seg,es_preview&order=orden.asc`)) || [];
+        const hechas = new Set(((await sbGet(`progreso_lecciones?email=eq.${enc}&completado=is.true&select=leccion_id`)) || []).map((h) => h.leccion_id));
+        const puede = (l) => activa || (cur && cur.gratis) || l.es_preview;
+        if (!lec) {
+          const elegida = temario.find((l) => puede(l) && !hechas.has(l.id)) || temario.find((l) => puede(l));
+          if (!elegida) return res.status(402).json({ error: 'Necesitás la suscripción de TRAMA. LABS', necesitaSuscripcion: true });
+          lec = (await sbGet(`lecciones?id=eq.${encodeURIComponent(elegida.id)}&limit=1&select=*`))[0];
+        }
+        if (!puede(lec)) {
           return res.status(402).json({ error: 'Necesitás la suscripción de TRAMA. LABS', necesitaSuscripcion: true });
+        }
+        // Recursos: la lección guarda slugs; se resuelven contra el banco (solo título + id)
+        const slugs = (Array.isArray(lec.recursos) ? lec.recursos : []).map((r) => (r && r.slug) || r).filter(Boolean);
+        let recursos = [];
+        if (slugs.length) {
+          const banco = (await sbGet(`recursos_banco?select=*`)) || [];
+          recursos = slugs.map((s) => {
+            const b = banco.find((x) => x.slug === s);
+            return b ? { id: b.id, titulo: b.titulo, descripcion: b.descripcion || '', disponible: !!(b.publicado && b.archivo_url) }
+                     : { id: null, titulo: s, descripcion: '', disponible: false };
+          });
         }
         return res.status(200).json({
           ok: true,
-          leccion: { id: lec.id, titulo: lec.titulo, descripcion: lec.descripcion, video_url: lec.video_url, duracion_seg: lec.duracion_seg, recursos: lec.recursos || [] },
+          suscripcion: activa ? 'activa' : 'inactiva',
+          curso: { id: cur.id, slug: cur.slug, titulo: cur.titulo },
+          temario: temario.map((l) => ({ id: l.id, orden: l.orden, titulo: l.titulo, duracion_seg: l.duracion_seg, completada: hechas.has(l.id), bloqueada: !puede(l) })),
+          leccion: { id: lec.id, titulo: lec.titulo, descripcion: lec.descripcion, contenido: lec.contenido || '', video_url: lec.video_url, duracion_seg: lec.duracion_seg, recursos, completada: hechas.has(lec.id) },
           marca_agua: `${email} · Propiedad de TRAMA.`,
         });
       }
@@ -348,7 +378,8 @@ export default async function handler(req, res) {
       if (op === 'prompts') {
         if (!(await labsSubActiva(enc))) return res.status(402).json({ error: 'Necesitás la suscripción', necesitaSuscripcion: true });
         const rows = await sbGet(`prompts?publicado=is.true&select=id,grupo,titulo,etiqueta,prompt,imagen_url,orden,categoria_id&order=orden.asc`);
-        return res.status(200).json({ ok: true, prompts: rows || [] });
+        // La página arma el índice con `doc` (capítulos → grupos → tarjetas).
+        return res.status(200).json({ ok: true, doc: BIBLIOTECA, prompts: rows || [] });
       }
 
       // Recurso del banco (archivo gated, view-only)

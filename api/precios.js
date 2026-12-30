@@ -67,9 +67,45 @@ async function getLandingMedia() {
   }
 }
 
+// Catálogo público de TRAMA. LABS para el hub: cursos publicados con su
+// categoría y la cantidad de lecciones y recursos. Solo datos de vidriera
+// (nada de videos ni textos de las lecciones).
+async function getCatalogoLabs() {
+  const h = { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` };
+  const base = process.env.SUPABASE_URL + '/rest/v1/';
+  const [cursos, lecs] = await Promise.all([
+    fetch(base + 'cursos?publicado=is.true&select=id,slug,titulo,subtitulo,descripcion,nivel,portada_url,gratis,orden,categorias(nombre)&order=orden.asc', { headers: h }).then((r) => (r.ok ? r.json() : [])),
+    fetch(base + 'lecciones?select=curso_id,recursos,es_preview', { headers: h }).then((r) => (r.ok ? r.json() : [])),
+  ]);
+  const cnt = {};
+  (lecs || []).forEach((l) => {
+    const c = cnt[l.curso_id] || (cnt[l.curso_id] = { lecciones: 0, recursos: new Set(), preview: false });
+    c.lecciones++;
+    (Array.isArray(l.recursos) ? l.recursos : []).forEach((r) => c.recursos.add((r && r.slug) || r));
+    if (l.es_preview) c.preview = true;
+  });
+  return (cursos || []).map((c) => {
+    const k = cnt[c.id] || { lecciones: 0, recursos: new Set(), preview: false };
+    return {
+      slug: c.slug, titulo: c.titulo, subtitulo: c.subtitulo, descripcion: c.descripcion, nivel: c.nivel,
+      portada_url: c.portada_url, gratis: c.gratis, orden: c.orden,
+      categoria: (c.categorias && c.categorias.nombre) || null,
+      lecciones: k.lecciones, recursos: k.recursos.size, preview: k.preview,
+    };
+  });
+}
+
 export default async function handler(req, res) {
   // Cache corto: si cambiás un precio o una imagen en el admin, se refleja en ~30s
   res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate');
+
+  if (req.query && req.query.labs === 'catalogo') {
+    try {
+      return res.status(200).json({ ok: true, cursos: await getCatalogoLabs() });
+    } catch (_) {
+      return res.status(200).json({ ok: false, cursos: [] });
+    }
+  }
 
   const [p, landing] = await Promise.all([getPrecios(), getLandingMedia()]);
 

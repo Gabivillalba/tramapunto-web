@@ -1191,7 +1191,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, lecciones: r || [] });
       }
       case 'labs_save_leccion': {
-        const d = pick(payload, ['curso_id', 'orden', 'titulo', 'descripcion', 'video_url', 'duracion_seg', 'recursos', 'es_preview']);
+        const d = pick(payload, ['curso_id', 'orden', 'titulo', 'descripcion', 'contenido', 'video_url', 'duracion_seg', 'recursos', 'es_preview']);
         if (!d.curso_id || !d.titulo) return res.status(400).json({ error: 'Faltan curso_id y título' });
         if (payload.id) { await sb(`lecciones?id=eq.${payload.id}`, 'PATCH', d); return res.status(200).json({ ok: true, id: payload.id }); }
         const r = await sb('lecciones', 'POST', d); return res.status(200).json({ ok: true, leccion: r && r[0] });
@@ -1221,7 +1221,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, recursos: r || [] });
       }
       case 'labs_save_recurso': {
-        const d = pick(payload, ['categoria_id', 'titulo', 'descripcion', 'archivo_url', 'tipo', 'orden', 'publicado']);
+        const d = pick(payload, ['categoria_id', 'titulo', 'slug', 'descripcion', 'archivo_url', 'tipo', 'orden', 'publicado']);
         if (!d.titulo) return res.status(400).json({ error: 'Falta título' });
         if (payload.id) { await sb(`recursos_banco?id=eq.${payload.id}`, 'PATCH', d); return res.status(200).json({ ok: true, id: payload.id }); }
         const r = await sb('recursos_banco', 'POST', d); return res.status(200).json({ ok: true, recurso: r && r[0] });
@@ -1271,7 +1271,8 @@ export default async function handler(req, res) {
       case 'labs_presign': {
         const need = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_PUBLIC_BASE'];
         if (need.some((k) => !process.env[k])) return res.status(503).json({ error: 'Almacenamiento no configurado' });
-        const target = buildMediaTarget({ scope: 'labs', family: 'image', ownerId: 'admin', contentType: String(payload.content_type || ''), publicBase: process.env.R2_PUBLIC_BASE });
+        const fam = payload.family === 'pdf' ? 'pdf' : 'image';
+        const target = buildMediaTarget({ scope: fam === 'pdf' ? 'labs/recursos' : 'labs', family: fam, ownerId: 'admin', contentType: String(payload.content_type || ''), publicBase: process.env.R2_PUBLIC_BASE });
         if (!target) return res.status(400).json({ error: 'Tipo de archivo no permitido' });
         const putUrl = presignPutUrl({ accountId: process.env.R2_ACCOUNT_ID, accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY, bucket: process.env.R2_BUCKET, key: target.key, expiresIn: 900 });
         return res.status(200).json({ ok: true, putUrl, publicUrl: target.publicUrl });

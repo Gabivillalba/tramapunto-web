@@ -118,7 +118,8 @@ h1,h2{letter-spacing:-.01em}
         <div class="card hide" id="lec-form" style="background:#0d0d0d">
           <div class="row"><div><label>Orden</label><input id="l-orden" type="number"></div><div><label>Duración (seg)</label><input id="l-dur" type="number"></div></div>
           <label>Título</label><input id="l-titulo">
-          <label>Descripción</label><textarea id="l-descripcion"></textarea>
+          <label>Descripción (una línea)</label><textarea id="l-descripcion"></textarea>
+          <label>Texto de la lección</label><textarea id="l-contenido" rows="10" placeholder="Párrafos separados por una línea en blanco. Las líneas que empiezan con - se muestran como viñetas."></textarea>
           <label>Video (ID/URL de Vimeo)</label><input id="l-video" placeholder="ej: 123456789">
           <label>Recursos (slugs separados por coma)</label><input id="l-recursos" placeholder="plantilla-guion, 12-ganchos">
           <div class="chk"><input type="checkbox" id="l-preview"><label style="margin:0">Preview (abierta sin suscripción)</label></div>
@@ -137,13 +138,14 @@ h1,h2{letter-spacing:-.01em}
       <div class="card hide" id="rec-form">
         <h2 id="rec-form-t">Editar recurso</h2>
         <label>Título</label><input id="r-titulo">
+        <label>Slug (el que usan las lecciones)</label><input id="r-slug" placeholder="plantilla-guion">
         <label>Descripción</label><textarea id="r-descripcion"></textarea>
         <div class="row3">
           <div><label>Categoría</label><select id="r-categoria"></select></div>
           <div><label>Tipo</label><input id="r-tipo" placeholder="pdf"></div>
           <div><label>Orden</label><input id="r-orden" type="number"></div>
         </div>
-        <label>Archivo (URL en R2)</label><input id="r-archivo" placeholder="https://...">
+        <label>Archivo (URL en R2)</label><input id="r-archivo" placeholder="URL o subí un PDF"><input id="r-archivo-file" type="file" accept="application/pdf" style="margin-top:6px;padding:4px">
         <div class="chk"><input type="checkbox" id="r-publicado"><label style="margin:0">Publicado</label></div>
         <div class="bar"><button class="btn" id="rec-save">Guardar recurso</button><button class="btn ghost" id="rec-cancel">Cancelar</button><button class="btn danger" id="rec-del">Eliminar</button></div>
       </div>
@@ -321,7 +323,7 @@ h1,h2{letter-spacing:-.01em}
   function openLec(l){
     LECCION=l||null; $('lec-form').classList.remove('hide'); $('lec-del').style.display=l?'':'none';
     $('l-orden').value=l?l.orden:(($('lec-list').children.length)||0)+1; $('l-dur').value=l?(l.duracion_seg||''):'';
-    $('l-titulo').value=l?l.titulo:''; $('l-descripcion').value=l?(l.descripcion||''):''; $('l-video').value=l?(l.video_url||''):'';
+    $('l-titulo').value=l?l.titulo:''; $('l-descripcion').value=l?(l.descripcion||''):''; $('l-contenido').value=l?(l.contenido||''):''; $('l-video').value=l?(l.video_url||''):'';
     $('l-recursos').value=l&&Array.isArray(l.recursos)?l.recursos.map(x=>x.slug||x).join(', '):'';
     setChk('l-preview',l&&l.es_preview);
   }
@@ -330,7 +332,7 @@ h1,h2{letter-spacing:-.01em}
   $('lec-save').onclick=async()=>{
     try{
       const recs=val('l-recursos').split(',').map(s=>s.trim()).filter(Boolean).map(slug=>({slug}));
-      const p={curso_id:CURSO.id,orden:Number(val('l-orden'))||0,titulo:val('l-titulo'),descripcion:val('l-descripcion'),video_url:val('l-video')||null,duracion_seg:Number(val('l-dur'))||null,recursos:recs,es_preview:chk('l-preview')};
+      const p={curso_id:CURSO.id,orden:Number(val('l-orden'))||0,titulo:val('l-titulo'),descripcion:val('l-descripcion'),contenido:val('l-contenido')||null,video_url:val('l-video')||null,duracion_seg:Number(val('l-dur'))||null,recursos:recs,es_preview:chk('l-preview')};
       if(LECCION) p.id=LECCION.id;
       await api('labs_save_leccion',p); toast('Lección guardada'); $('lec-form').classList.add('hide'); loadLecciones(CURSO.id);
     }catch(e){ toast(e.message,true); }
@@ -345,14 +347,15 @@ h1,h2{letter-spacing:-.01em}
   }
   function openRec(r){
     RECURSO=r||null; $('rec-form').classList.remove('hide'); $('rec-form-t').textContent=r?'Editar recurso':'Nuevo recurso'; $('rec-del').style.display=r?'':'none';
-    $('r-titulo').value=r?r.titulo:''; $('r-descripcion').value=r?(r.descripcion||''):''; $('r-categoria').value=r?(r.categoria_id||''):'';
+    $('r-titulo').value=r?r.titulo:''; $('r-slug').value=r?(r.slug||''):''; $('r-descripcion').value=r?(r.descripcion||''):''; $('r-categoria').value=r?(r.categoria_id||''):'';
     $('r-tipo').value=r?(r.tipo||'pdf'):'pdf'; $('r-orden').value=r?(r.orden||0):0; $('r-archivo').value=r?(r.archivo_url||''):''; setChk('r-publicado',r&&r.publicado);
     $('rec-form').scrollIntoView({behavior:'smooth'});
   }
+  $('r-archivo-file').onchange=async e=>{ const f=e.target.files[0]; if(!f)return; try{ const d=await api('labs_presign',{content_type:f.type,family:'pdf'}); await fetch(d.putUrl,{method:'PUT',headers:{'Content-Type':f.type},body:f}); $('r-archivo').value=d.publicUrl; toast('PDF subido. Guardá el recurso.'); }catch(err){ toast(err.message,true); } };
   $('rec-new').onclick=()=>openRec(null);
   $('rec-cancel').onclick=()=>$('rec-form').classList.add('hide');
   $('rec-save').onclick=async()=>{
-    try{ const p={titulo:val('r-titulo'),descripcion:val('r-descripcion'),categoria_id:val('r-categoria')||null,tipo:val('r-tipo'),orden:Number(val('r-orden'))||0,archivo_url:val('r-archivo')||null,publicado:chk('r-publicado')};
+    try{ const p={titulo:val('r-titulo'),slug:val('r-slug')||null,descripcion:val('r-descripcion'),categoria_id:val('r-categoria')||null,tipo:val('r-tipo'),orden:Number(val('r-orden'))||0,archivo_url:val('r-archivo')||null,publicado:chk('r-publicado')};
       if(RECURSO) p.id=RECURSO.id; await api('labs_save_recurso',p); toast('Recurso guardado'); $('rec-form').classList.add('hide'); loadRecursos();
     }catch(e){ toast(e.message,true); }
   };

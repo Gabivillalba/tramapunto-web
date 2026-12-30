@@ -1446,9 +1446,9 @@ function labsCursoRow(c,unlocked){
       <span style="font-size:.72rem;color:var(--muted2);white-space:nowrap">${c.completadas||0}/${c.lecciones||0}</span>
     </div>`:'';
   const cta=unlocked
-    ? `<a href="/tramalabs.html#cursos" style="background:var(--green);color:#0a0a0a;font-weight:900;font-size:.72rem;letter-spacing:.03em;text-transform:uppercase;padding:.55rem .95rem;border-radius:999px;white-space:nowrap">${c.pct>=100?'Repasar':(c.pct>0?'Continuar':'Empezar')} →</a>`
+    ? `<a href="/leccion.html?curso=${encodeURIComponent(c.slug)}" style="background:var(--green);color:#0a0a0a;font-weight:900;font-size:.72rem;letter-spacing:.03em;text-transform:uppercase;padding:.55rem .95rem;border-radius:999px;white-space:nowrap">${c.pct>=100?'Repasar':(c.pct>0?'Continuar':'Empezar')} →</a>`
     : (c.gratis
-        ? `<a href="/tramalabs.html#cursos" style="font-size:.68rem;font-weight:900;color:var(--green);border:1px solid var(--green);padding:.4rem .7rem;border-radius:999px;white-space:nowrap">GRATIS →</a>`
+        ? `<a href="/leccion.html?curso=${encodeURIComponent(c.slug)}" style="font-size:.68rem;font-weight:900;color:var(--green);border:1px solid var(--green);padding:.4rem .7rem;border-radius:999px;white-space:nowrap">GRATIS →</a>`
         : `<span style="font-size:1rem;opacity:.5">🔒</span>`);
   const cert=unlocked&&c.certificado?`<a href="/certificado.html?codigo=${encodeURIComponent(c.certificado)}" style="font-size:.72rem;color:var(--green);margin-left:.5rem;white-space:nowrap">🎓 Certificado</a>`:'';
   const meta=[c.lecciones?c.lecciones+' lecciones':'',lvl,c.duracion_min?c.duracion_min+' min':''].filter(Boolean).join(' · ');

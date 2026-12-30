@@ -1480,7 +1480,8 @@ function labsCursoRow(c,unlocked){
         : `<span style="font-size:1rem;opacity:.5">🔒</span>`);
   const cert=unlocked&&c.certificado?`<a href="/certificado.html?codigo=${encodeURIComponent(c.certificado)}" style="font-size:.72rem;color:var(--green);margin-left:.5rem;white-space:nowrap">🎓 Certificado</a>`:'';
   const meta=[c.lecciones?c.lecciones+' lecciones':'',lvl,c.duracion_min?c.duracion_min+' min':''].filter(Boolean).join(' · ');
-  return `<div style="background:var(--g1);border:1px solid #1a1a1a;border-radius:10px;padding:1rem 1.1rem;display:flex;align-items:center;gap:1rem">
+  const go=(unlocked||c.gratis)?` onclick="if(!event.target.closest('a'))location.href='/leccion.html?curso=${encodeURIComponent(c.slug)}'"`:'';
+  return `<div${go} style="background:var(--g1);border:1px solid #1a1a1a;border-radius:10px;padding:1rem 1.1rem;display:flex;align-items:center;gap:1rem${go?';cursor:pointer':''}">
     <div style="flex:1;min-width:0">
       <div style="font-size:.92rem;font-weight:900;line-height:1.25">${c.titulo||'Curso'}${cert}</div>
       ${meta?`<div style="font-size:.72rem;color:var(--muted2);margin-top:.15rem">${meta}</div>`:''}

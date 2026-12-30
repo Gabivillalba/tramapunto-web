@@ -121,6 +121,9 @@
   .grp.second{margin-top:46px}
   .cover.foto{background-size:cover;background-position:center}
   .cover.foto .ctitle{display:none}
+  .card{position:relative}
+  .card:not(.pend) .card-link::after{content:"";position:absolute;inset:0;z-index:2}
+  .card:not(.pend){cursor:pointer}
   .card.pend{opacity:.5;filter:grayscale(1)}
   .card.pend:hover{transform:none;border-color:var(--line)}
   .card.pend .card-link{color:var(--muted);cursor:default}

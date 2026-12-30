@@ -131,7 +131,7 @@ const fmtT=(t)=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString(
 const money=(n)=>{const v=Number(String(n||'').replace(/[^\d.-]/g,''));return isNaN(v)?String(n||''):'$'+v.toLocaleString('es-AR')};
 const ROL_TXT={ejecutivo:'Ejecutivo',equipo:'Equipo',marca:'Marca',creador:'Creador'};
 const ROL_COL={ejecutivo:'#C8FF1A',equipo:'#7cc4ff',marca:'#ffb547',creador:'#c084fc'};
-const EST={pendiente:['Para revisar','#ffb547'],revision_marca:['En la marca','#7cc4ff'],aprobada:['Aprobada','#C8FF1A'],cambios:['Cambios pedidos','#ff7a7a']};
+const EST={por_subir:['Por subir','#a3a39c'],pendiente:['Para revisar','#ffb547'],revision_marca:['En la marca','#7cc4ff'],aprobada:['Aprobada','#C8FF1A'],cambios:['Cambios pedidos','#ff7a7a']};
 const ini=(n)=>String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 
 function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
@@ -167,9 +167,26 @@ async function api(op,data){
   if(!r.ok)throw new Error(j.error||'Algo falló');
   return j;
 }
+const MAX_MB=25;
+// Para cuidar el espacio gratis: las imágenes se achican antes de subir (para aprobar alcanza)
+// y los videos o PDF pesados van como link al original.
+async function achicar(file){
+  if(/^image\//.test(file.type)&&!/gif|svg/.test(file.type)){
+    try{
+      const bmp=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+      if(blob&&blob.size<file.size)return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+    }catch(_){}
+  }
+  if(file.size>MAX_MB*1024*1024)throw new Error(`El archivo pesa más de ${MAX_MB} MB. Subí una versión liviana para aprobar y pegá el original como link.`);
+  return file;
+}
 async function subirArchivo(file){
+  file=await achicar(file);
   if(DEMO)return 'https://demo.tramapunto.com/'+encodeURIComponent(file.name);
-  const pedir=async(tok)=>fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(tok||'')},body:JSON.stringify({accion:'presign_upload',scope:'pieza',content_type:file.type})});
+  const pedir=async(tok)=>fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(tok||'')},body:JSON.stringify({accion:'presign_upload',scope:'pieza',content_type:file.type,size:file.size})});
   let r=await pedir(getTok());
   if(r.status===401){const t=await refrescar();if(t)r=await pedir(t)}
   const j=await r.json().catch(()=>({}));
@@ -332,6 +349,7 @@ function pendientes(D,kv){
     if(['borrador','cambios'].includes(C.brief_estado))out.push([C.brief_estado==='cambios'?'Ajustar el brief: la marca pidió cambios':'Completar y mandar el brief','brief']);
     const n=D.piezas.filter(p=>p.estado==='pendiente').length;if(n)out.push([`Revisar ${n} pieza${n>1?'s':''}`,'creatividades']);
     if(C.usa_kv&&!kv&&C.brief_estado==='aprobado')out.push(['Pedirle el key visual a tu equipo o subirlo','creatividades']);
+    if(kvOk&&C.brief_estado==='aprobado'&&!D.piezas.some(p=>!p.es_kv))out.push(['Armar el listado de piezas y asignarlas','creatividades']);
     if(!D.miembros.length)out.push(['Sumar a tu equipo o a creadores','resumen']);
     if(C.etapa===4&&C.modulos.includes('pauta')&&!(D.items.pauta||[]).length)out.push(['Cargar el plan de pauta','pauta']);
     if(C.etapa===5&&C.modulos.includes('reporte'))out.push(['Cargar los resultados','reporte']);
@@ -340,7 +358,9 @@ function pendientes(D,kv){
     const n=D.piezas.filter(p=>p.estado==='revision_marca').length;if(n)out.push([`Aprobar ${n} pieza${n>1?'s':''}`,'creatividades']);
   }else{
     if(C.usa_kv&&!kv&&rol==='equipo'&&C.brief_estado==='aprobado')out.push(['Subir el key visual','creatividades']);
-    if(kvOk&&C.brief_estado==='aprobado'&&!D.piezas.some(p=>p.mia&&!p.es_kv))out.push(['Subir tus piezas','creatividades']);
+    const asig=D.piezas.filter(p=>p.mia&&p.estado==='por_subir').length;
+    if(kvOk&&asig)out.push([`Subir ${asig} pieza${asig>1?'s':''} asignada${asig>1?'s':''}`,'creatividades']);
+    else if(kvOk&&C.brief_estado==='aprobado'&&!D.piezas.some(p=>p.mia&&!p.es_kv))out.push(['Subir tus piezas','creatividades']);
     for(const p of mias)out.push([`Subir una versión nueva de “${p.titulo}”`,'creatividades']);
   }
   return out;
@@ -408,19 +428,25 @@ function accionesPieza(D,p){
     a.push(`<button class="btn pri sm" data-a="pOk" data-id="${esc(p.id)}">${rol==='ejecutivo'&&D.campania.marca_aprueba&&D.miembros.some(m=>m.rol==='marca')?'Aprobar y pasar a la marca':'Aprobar'}</button>`);
     a.push(`<button class="btn sm" data-a="pCambios" data-id="${esc(p.id)}">Pedir cambios</button>`);
   }
+  if((p.mia||rol==='ejecutivo')&&p.estado==='por_subir'){const C=D.campania,kv=D.piezas.find(x=>x.es_kv);const ok=p.es_kv||!C.usa_kv||(kv&&kv.estado==='aprobada');
+    a.push(ok?`<button class="btn pri sm" data-a="pSubir" data-id="${esc(p.id)}">Subir</button>`:'<span class="note" style="margin:0">Se sube cuando el key visual esté aprobado</span>');}
+  if(rol==='ejecutivo'&&!p.es_kv)a.push(`<button class="btn sm" data-a="planEditar" data-id="${esc(p.id)}">Specs y asignación</button>`);
+  if(rol==='ejecutivo'&&p.estado==='por_subir')a.push(`<button class="btn sm danger" data-a="planBorrar" data-id="${esc(p.id)}">Sacar</button>`);
   if((p.mia||rol==='ejecutivo')&&p.estado==='cambios')a.push(`<button class="btn pri sm" data-a="pVersion" data-id="${esc(p.id)}">Subir versión nueva</button>`);
   return a.join('');
 }
+function specsTxt(p){const sp=p.specs||{};return [p.formato&&p.formato!=='—'?p.formato:'',sp.medida,sp.duracion,sp.canal,sp.peso,p.fecha_entrega?'entrega '+fmtF(p.fecha_entrega):''].filter(Boolean).join(' · ')}
 function bloquePieza(D,p){
   const e=EST[p.estado]||['',''];
   const ab=S.versAbiertas[p.id];
-  const vers=p.versiones.length?`<button class="btn sm" data-a="vers" data-id="${esc(p.id)}" aria-expanded="${!!ab}">${ab?'Ocultar':'Ver'} versiones (${p.versiones.length})</button>`+(ab?`<div class="vers">${p.versiones.map(v=>`<div>v${v.version} · ${esc(fmtT(v.created_at))} · <a href="${esc(v.url)}" target="_blank" rel="noopener">abrir</a>${v.comentario?' · '+esc(v.comentario):''}</div>`).join('')}</div>`:''):'';
+  const vers=p.versiones.length?`<button class="btn sm" data-a="vers" data-id="${esc(p.id)}" aria-expanded="${!!ab}">${ab?'Ocultar':'Ver'} versiones (${p.versiones.length})</button>`+(ab?`<div class="vers">${p.versiones.map(v=>`<div>v${v.version} · ${esc(fmtT(v.created_at))} · <a href="${esc(v.url)}" target="_blank" rel="noopener">abrir</a>${v.original_url?` · <a href="${esc(v.original_url)}" target="_blank" rel="noopener">original</a>`:''}${v.comentario?' · '+esc(v.comentario):''}</div>`).join('')}</div>`:''):'';
   return `<div class="pt">${esc(p.titulo)}</div>
     <div class="s muted" style="font-size:13px">${esc(p.autor_nombre)} · ${esc(ROL_TXT[p.autor_rol]||'')}</div>
     ${p.es_kv?'':`<div class="porig">${esc(p.origen||'')}</div>`}
+    ${specsTxt(p)?`<div class="s muted" style="font-size:13px">${esc(specsTxt(p))}</div>`:''}${p.necesidad?`<div class="s" style="font-size:13px">${esc(p.necesidad)}</div>`:''}
     <div class="pst" style="color:${e[1]}"><span class="dot" style="background:${e[1]}"></span>${esc(e[0])}</div>
     ${p.nota?`<div class="pnote">${esc(p.nota)}</div>`:''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${/^https:\/\/demo\./.test(p.url||'')?'':`<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a>`}${vers}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${!p.url||/^https:\/\/demo\./.test(p.url)?'':`<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a>`}${p.original_url&&!/^https:\/\/demo\./.test(p.original_url)?`<a class="btn sm" href="${esc(p.original_url)}" target="_blank" rel="noopener">Original</a>`:''}${vers}</div>
     <div class="pact">${accionesPieza(D,p)}</div>`;
 }
 function tPiezas(D,kv){
@@ -436,10 +462,14 @@ function tPiezas(D,kv){
     kvBloque=kv?`<div class="kv">${thumb(kv)}<div class="pbody"><span style="font-size:13px;font-weight:800;color:var(--green)">KEY VISUAL</span>${bloquePieza(D,kv)}</div></div>`
       :`<div class="empty">${rol==='marca'?'El key visual todavía está en preparación.':'Todavía no hay key visual. '+(puedeKv?'Subilo para que se habiliten las piezas.':'Lo sube el ejecutivo o su equipo.')}</div>`;
   }
-  const grilla=resto.length?`<div class="pieces">${resto.map(p=>`<article class="piece">${thumb(p)}<div class="pbody">${bloquePieza(D,p)}</div></article>`).join('')}</div>`
+  const plan=resto;
+  const listado=(rol!=='marca'&&(plan.length||rol==='ejecutivo'))?`<div class="card"><div class="hrow" style="align-items:center"><div><h3 style="margin:0">Listado de piezas</h3><p class="note" style="margin:4px 0 0">${rol==='ejecutivo'?'Armá las piezas que hacen falta, con su necesidad y specs, y asignalas. Cada uno sube su original por separado.':'Estas son las piezas de la campaña. Las tuyas tienen el botón Subir.'}</p></div>${rol==='ejecutivo'?'<button class="btn pri sm" data-a="planNueva">+ Sumar pieza al listado</button>':''}</div>
+    ${plan.length?`<div class="scroll"><table class="t" style="min-width:680px"><thead><tr><th scope="col">Pieza</th><th scope="col">Specs</th><th scope="col">Asignada a</th><th scope="col">Estado</th></tr></thead><tbody>${plan.map(p=>{const e=EST[p.estado]||['',''];return `<tr><td><strong>${esc(p.titulo)}</strong>${p.necesidad?`<div class="s muted" style="font-size:13px">${esc(p.necesidad)}</div>`:''}</td><td>${esc(specsTxt(p)||'—')}</td><td>${esc(p.autor_nombre||'')}${p.mia?' (vos)':''}</td><td><span style="color:${e[1]}">${esc(e[0])}</span>${p.estado==='por_subir'&&(p.mia||rol==='ejecutivo')?`<div style="margin-top:6px">${accionesPieza(D,p)}</div>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note" style="margin:10px 0 0">Todavía no hay piezas en el listado.</p>'}</div>`:'';
+  const subidas=resto.filter(p=>p.estado!=='por_subir');
+  const grilla=subidas.length?`<div class="pieces">${subidas.map(p=>`<article class="piece">${thumb(p)}<div class="pbody">${bloquePieza(D,p)}</div></article>`).join('')}</div>`
     :`<div class="empty">${C.usa_kv&&!kvOk?'Las piezas se habilitan cuando el key visual esté aprobado.':rol==='marca'?'Todavía no hay piezas para ver.':'Todavía no hay piezas.'}</div>`;
   return `<section class="sec"><div class="hrow" style="align-items:center"><p class="note" style="margin:0;max-width:640px">${intro} Cada una pasa por el ejecutivo y, si la marca tiene acceso, por ella. Pedir cambios abre una versión nueva.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${botones}</div></div>
-    ${kvBloque}${C.usa_kv?'<h3 style="font-size:17px">Piezas que salen del key visual</h3>':''}${grilla}</section>`;
+    ${kvBloque}${listado}${C.usa_kv?'<h3 style="font-size:17px">Piezas que salen del key visual</h3>':''}${grilla}</section>`;
 }
 
 function tCom(D){
@@ -504,21 +534,49 @@ function modalNota(titulo,cb){
     async f=>cb(f.querySelector('#mNota').value.trim()));
 }
 function modalSubir(D,{kv,pieza}){
-  const titulo=pieza?`Versión nueva de “${pieza.titulo}”`:kv?'Subir key visual':'Subir pieza';
+  const primera=pieza&&pieza.estado==='por_subir';
+  const titulo=primera?`Subir “${pieza.titulo}”`:pieza?`Versión nueva de “${pieza.titulo}”`:kv?'Subir key visual':'Subir pieza';
   modal(`<h2 style="font-size:20px">${esc(titulo)}</h2>
     ${pieza?'':`<div><label class="lbl" for="sT">Título</label><input id="sT" type="text" required placeholder="${kv?'Ej.: El paso que no se nota':'Ej.: Placa de pauta 4:5'}"></div>
     <div><label class="lbl" for="sF">Formato</label><select id="sF">${['9:16','4:5','1:1','16:9','Web','Impreso','Otro'].map(x=>`<option>${x}</option>`).join('')}</select></div>`}
-    <div><label class="lbl" for="sA">Archivo (imagen, video o PDF)</label><input id="sA" type="file" accept="image/*,video/*,application/pdf" style="font-size:15px"></div>
-    <div><label class="lbl" for="sL">O pegá un link (Drive, Figma, WeTransfer…)</label><input id="sL" type="url" placeholder="https://"></div>
+    ${pieza&&(specsTxt(pieza)||pieza.necesidad)?`<p class="note" style="margin:0">${esc(specsTxt(pieza))}${pieza.necesidad?'<br>'+esc(pieza.necesidad):''}</p>`:''}
+    <div><label class="lbl" for="sA">Archivo para aprobar (imagen, video o PDF)</label><input id="sA" type="file" accept="image/*,video/*,application/pdf" style="font-size:15px"><p class="note" style="margin:4px 0 0">Las imágenes se achican solas para aprobar. Videos y PDF, hasta ${MAX_MB} MB.</p></div>
+    <div><label class="lbl" for="sL">O pegá un link para aprobar (Drive, Figma…)</label><input id="sL" type="url" placeholder="https://"></div>
+    <div><label class="lbl" for="sO">Link al original (PSD, AI, master de video…)</label><input id="sO" type="url" placeholder="https:// de Drive o WeTransfer"></div>
     <div><label class="lbl" for="sC">Comentario (opcional)</label><textarea id="sC" style="min-height:60px"></textarea></div>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">Subir</button></div>`,
   async f=>{
     const file=f.querySelector('#sA').files[0];let url=f.querySelector('#sL').value.trim();
-    if(!file&&!url){toast('Elegí un archivo o pegá un link',true);return false}
+    if(!file&&!url&&!f.querySelector('#sO').value.trim()){toast('Elegí un archivo o pegá un link',true);return false}
     try{if(file){toast('Subiendo…');url=await subirArchivo(file)}}catch(e){toast(e.message,true);return false}
-    const data={id:D.campania.id,url,comentario:f.querySelector('#sC').value.trim()};
+    const data={id:D.campania.id,url,original:f.querySelector('#sO').value.trim(),comentario:f.querySelector('#sC').value.trim()};
     if(pieza)data.pieza_id=pieza.id;else{data.titulo=f.querySelector('#sT').value.trim();data.formato=f.querySelector('#sF').value;data.es_kv=!!kv}
     return !!(await hacer('subir_pieza',data,'Listo, ya está para revisar'));
+  });
+}
+function modalPlan(D,p){
+  const C=D.campania,sp=(p&&p.specs)||{};
+  const gente=D.miembros.filter(m=>m.rol!=='marca');
+  const asig=p?(p.autor_rol==='ejecutivo'?'':(p.autor_email||'')):'';
+  const opts=`<option value="">Yo (${esc(C.ejecutivo.nombre)})</option>`+gente.map(m=>`<option value="${esc(m.email)}"${asig&&asig.toLowerCase()===String(m.email).toLowerCase()?' selected':''}>${esc(m.nombre)} · ${esc(m.puesto||ROL_TXT[m.rol])}</option>`).join('');
+  const fmts=['9:16','4:5','1:1','16:9','Web','Impreso','PDV','Otro'];
+  modal(`<h2 style="font-size:20px">${p?'Specs y asignación':'Sumar pieza al listado'}</h2>
+    <div><label class="lbl" for="lT">Pieza</label><input id="lT" type="text" required value="${esc(p?p.titulo:'')}" placeholder="Ej.: Placa de pauta 1:1, cenefa de góndola"></div>
+    <div><label class="lbl" for="lN">Para qué se necesita</label><textarea id="lN" style="min-height:60px" placeholder="Ej.: pauta de Meta para la semana de lanzamiento">${esc(p?p.necesidad:'')}</textarea></div>
+    <div class="fgrid"><div><label class="lbl" for="lF">Formato</label><select id="lF">${fmts.map(x=>`<option${p&&p.formato===x?' selected':''}>${x}</option>`).join('')}</select></div>
+      <div><label class="lbl" for="lM">Medida</label><input id="lM" type="text" value="${esc(sp.medida||'')}" placeholder="1080×1080 px, 30×90 cm…"></div>
+      <div><label class="lbl" for="lD">Duración</label><input id="lD" type="text" value="${esc(sp.duracion||'')}" placeholder="15 s (si es video)"></div>
+      <div><label class="lbl" for="lC">Canal</label><input id="lC" type="text" value="${esc(sp.canal||'')}" placeholder="Meta, vía pública, góndola…"></div>
+      <div><label class="lbl" for="lP">Peso o formato de archivo</label><input id="lP" type="text" value="${esc(sp.peso||'')}" placeholder="JPG < 1 MB, PDF con sangrado…"></div>
+      <div><label class="lbl" for="lE">Entrega</label><input id="lE" type="date" value="${esc(p&&p.fecha_entrega||'')}"></div></div>
+    <div><label class="lbl" for="lX">Notas de specs</label><input id="lX" type="text" value="${esc(sp.notas||'')}" placeholder="Logo abajo a la derecha, legales…"></div>
+    <div><label class="lbl" for="lA">Asignada a</label><select id="lA">${opts}</select>${gente.length?'':'<p class="note" style="margin:4px 0 0">Sumá a tu equipo en el Resumen para poder asignarles piezas.</p>'}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">${p?'Guardar':'Sumar'}</button></div>`,
+  async f=>{
+    const v=id=>f.querySelector(id).value.trim();
+    const data={id:C.id,titulo:v('#lT'),necesidad:v('#lN'),formato:v('#lF'),fecha_entrega:v('#lE'),asignado:v('#lA'),specs:{medida:v('#lM'),duracion:v('#lD'),canal:v('#lC'),peso:v('#lP'),notas:v('#lX')}};
+    if(p)data.pieza_id=p.id;
+    return !!(await hacer('planificar',data,p?'Guardado':'Sumada al listado'));
   });
 }
 function modalModulos(D){
@@ -565,6 +623,10 @@ document.addEventListener('click',async e=>{
     case 'pOk':await hacer('decidir_pieza',{id:C.id,pieza_id:el.dataset.id,aprobar:true},'Aprobada');break;
     case 'pCambios':modalNota(`Pedir cambios en “${pz(el.dataset.id).titulo}”`,n=>hacer('decidir_pieza',{id:C.id,pieza_id:el.dataset.id,aprobar:false,nota:n},'Le avisamos a quien la subió').then(Boolean));break;
     case 'pVersion':modalSubir(D,{pieza:pz(el.dataset.id)});break;
+    case 'pSubir':modalSubir(D,{pieza:pz(el.dataset.id)});break;
+    case 'planNueva':modalPlan(D);break;
+    case 'planEditar':modalPlan(D,pz(el.dataset.id));break;
+    case 'planBorrar':if(confirm('¿Sacar esta pieza del listado?'))await hacer('planificar',{id:C.id,pieza_id:el.dataset.id,borrar:true},'Pieza sacada');break;
     case 'vers':S.versAbiertas[el.dataset.id]=!S.versAbiertas[el.dataset.id];render();break;
     case 'itemBorrar':await hacer('item',{id:C.id,modulo:el.dataset.mod,item_id:el.dataset.id,borrar:true},'Fila borrada');break;
   }
@@ -618,7 +680,7 @@ function semillaDemo(){
   const C1='demo-c1',C2='demo-c2',C3='demo-c3';
   const ej={id:'demo-e1',email:'juli@agencia.com',nombre:'Juli M.',agencia:'Agencia Delta',activo:true};
   const pz=(id,camp,es_kv,titulo,formato,origen,autor,rol,estado,version,extra={})=>({id,campania_id:camp,es_kv,titulo,formato,origen,autor_email:autor[0],autor_nombre:autor[1],autor_rol:rol,estado,version,url:'https://demo.tramapunto.com/'+id+'.jpg',nota:'',created_at:d(48-version),updated_at:d(10),...extra});
-  const FER=['fer@estudio.com','Fer D.'],MORA=['mora@gmail.com','Mora L.'],SANTI=['santi@gmail.com','Santi R.'];
+  const FER=['fer@estudio.com','Fer D.'],LU=['lu@estudio.com','Lu P.'],MORA=['mora@gmail.com','Mora L.'],SANTI=['santi@gmail.com','Santi R.'];
   const piezas=[
     pz('p0',C1,true,'El paso que no se nota','4:5','Key visual',FER,'equipo','aprobada',3),
     pz('p1',C1,false,'Story 9:16 del key visual','9:16','Adaptación del KV',FER,'equipo','pendiente',1),
@@ -626,6 +688,8 @@ function semillaDemo(){
     pz('p3',C1,false,'Rutina de 30 segundos','9:16','UGC sobre el brief y el KV',MORA,'creador','pendiente',2),
     pz('p4',C1,false,'Antes de la playa','9:16','UGC sobre el brief y el KV',SANTI,'creador','aprobada',1),
     pz('p5',C1,false,'Unboxing honesto','9:16','UGC sobre el brief y el KV',MORA,'creador','cambios',1,{nota:'Mostrar el envase de frente en los primeros 3 segundos.',cambios_de:'marca'}),
+    pz('p6',C1,false,'Placa de pauta 1:1','1:1','Adaptación del KV',FER,'equipo','por_subir',0,{url:null,necesidad:'Pauta de Meta para la semana de lanzamiento',specs:{medida:'1080×1080 px',canal:'Meta',peso:'JPG < 1 MB'},fecha_entrega:'2027-01-18'}),
+    pz('p7',C1,false,'Cenefa de góndola','PDV','Adaptación del KV',LU,'equipo','por_subir',0,{url:null,necesidad:'Paquete de punto de venta para farmacias',specs:{medida:'30×90 cm',canal:'Farmacias',peso:'PDF con 3 mm de sangrado'},fecha_entrega:'2027-01-20'}),
   ];
   const versiones=piezas.flatMap(p=>Array.from({length:p.version},(_,i)=>({id:p.id+'v'+(i+1),pieza_id:p.id,version:i+1,url:p.url,comentario:i?'Con los cambios pedidos':'',created_at:d(60-i*12)})));
   const ev=(camp,h,autor,rol,texto,tipo='evento')=>({id:'e'+Math.random().toString(36).slice(2),campania_id:camp,autor_email:'',autor_nombre:autor,autor_rol:rol,tipo,texto,created_at:d(h)});
@@ -644,6 +708,7 @@ function semillaDemo(){
       {id:'mb2',campania_id:C1,email:'ana@lumenskin.com',nombre:'Lumen Skin',rol:'marca',puesto:'Marca',created_at:d(189)},
       {id:'mb3',campania_id:C1,email:'mora@gmail.com',nombre:'Mora L.',rol:'creador',puesto:'Creadora',created_at:d(150)},
       {id:'mb4',campania_id:C1,email:'santi@gmail.com',nombre:'Santi R.',rol:'creador',puesto:'Creador',created_at:d(150)},
+      {id:'mb5',campania_id:C1,email:'lu@estudio.com',nombre:'Lu P.',rol:'equipo',puesto:'Diseñadora',created_at:d(140)},
     ],
     ej_piezas:piezas,ej_versiones:versiones,
     ej_mensajes:[

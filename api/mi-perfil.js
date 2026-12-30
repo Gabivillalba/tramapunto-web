@@ -275,6 +275,10 @@ export default async function handler(req, res) {
       pieza: { folder: 'piezas', family: 'pieza' },
     };
     const cfg = scopeMap[(req.body && req.body.scope)] || scopeMap.video;
+    // Piezas para aprobar: livianas (las imágenes se achican en el navegador); el original va como link.
+    if (cfg.family === 'pieza' && Number(req.body.size) > 25 * 1024 * 1024) {
+      return res.status(413).json({ error: 'El archivo pesa más de 25 MB. Subí una versión liviana para aprobar y pegá el original como link.' });
+    }
     const target = buildMediaTarget({
       scope: cfg.folder,
       family: cfg.family,

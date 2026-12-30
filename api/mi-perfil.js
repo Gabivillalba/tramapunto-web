@@ -444,6 +444,30 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, doc: BIBLIOTECA, prompts: rows || [] });
       }
 
+      // Banco de recursos: lista (solo títulos y a qué curso pertenecen). El archivo
+      // se sigue pidiendo con op 'recurso', que exige suscripción.
+      if (op === 'recursos') {
+        const activa = await labsSubActiva(enc);
+        const banco = (await sbGet(`recursos_banco?select=id,slug,titulo,descripcion,tipo,orden,publicado,archivo_url&order=orden.asc`)) || [];
+        const cursos = (await sbGet(`cursos?publicado=is.true&select=id,titulo,orden&order=orden.asc`)) || [];
+        const lecs = (await sbGet(`lecciones?select=curso_id,recursos`)) || [];
+        const curTit = {}; const curOrd = {}; cursos.forEach((c) => { curTit[c.id] = c.titulo; curOrd[c.id] = c.orden; });
+        const deSlug = {};
+        lecs.forEach((l) => {
+          if (!curTit[l.curso_id]) return;
+          (Array.isArray(l.recursos) ? l.recursos : []).forEach((r) => {
+            const s = (r && r.slug) || r; if (!s || typeof s !== 'string') return;
+            if (!deSlug[s]) deSlug[s] = [];
+            if (!deSlug[s].includes(l.curso_id)) deSlug[s].push(l.curso_id);
+          });
+        });
+        const recursos = banco.map((b) => {
+          const ids = (deSlug[b.slug] || []).sort((a, z) => (curOrd[a] || 0) - (curOrd[z] || 0));
+          return { id: b.id, titulo: b.titulo, descripcion: b.descripcion || '', tipo: b.tipo || '', disponible: !!(b.publicado && b.archivo_url), cursos: ids.map((i) => curTit[i]) };
+        });
+        return res.status(200).json({ ok: true, suscripcion: activa ? 'activa' : 'inactiva', recursos });
+      }
+
       // Recurso del banco (archivo gated, view-only)
       if (op === 'recurso') {
         if (!(await labsSubActiva(enc))) return res.status(402).json({ error: 'Necesitás la suscripción', necesitaSuscripcion: true });

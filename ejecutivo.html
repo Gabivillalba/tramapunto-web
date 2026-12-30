@@ -120,6 +120,7 @@ const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJl
 const DEMO=new URLSearchParams(location.search).has('demo');
 const lib=await import('/lib/ejecutivo.js');
 const {ETAPAS,MODULOS,BASES}=lib;
+function gruposMod(){const g=new Map();for(const e of Object.entries(MODULOS)){const n=e[1].grupo||'Otros';if(!g.has(n))g.set(n,[]);g.get(n).push(e)}return [...g.entries()]}
 
 // ── Estado ──
 const S={init:null,camp:null,tab:'resumen',view:null,nueva:null,busy:false,demoAs:'juli@agencia.com',err:null,sinTablas:false,versAbiertas:{}};
@@ -264,8 +265,9 @@ function nuevaInicial(){
 }
 function vNueva(){
   const N=S.nueva;
-  const bases=Object.entries(BASES).map(([k,b])=>`<button class="opt${N.base===k?' on':''}" data-a="base" data-k="${k}" aria-pressed="${N.base===k}"><b>${esc(b.nombre)}</b><span>${esc({ugc:'Creadores de TRAMA. graban; vos revisás y entregás.',lanzamiento:'Key visual, piezas, pauta y reporte.',always:'Entregas todos los meses con la misma marca.',canje:'Producto a cambio de contenido, sin honorarios.'}[k])}</span></button>`).join('');
-  const mods=Object.entries(MODULOS).map(([k,m])=>{const on=m.fijo||N.mods.has(k);return `<label class="opt${on?' on':''}" style="flex-direction:row;gap:12px;align-items:flex-start;cursor:${m.fijo?'default':'pointer'}"><input type="checkbox" data-a="mod" data-k="${k}" ${on?'checked':''} ${m.fijo?'disabled':''} style="width:20px;height:20px;accent-color:#C8FF1A;flex:none;margin-top:2px"><span><b>${esc(m.nombre)}</b>${m.fijo?' <span class="muted" style="font-size:12px">siempre</span>':''}</span></label>`}).join('');
+  const bases=Object.entries(BASES).map(([k,b])=>`<button class="opt${N.base===k?' on':''}" data-a="base" data-k="${k}" aria-pressed="${N.base===k}"><b>${esc(b.nombre)}</b><span>${esc({ugc:'Creadores de TRAMA. graban; vos revisás y entregás.',lanzamiento:'Key visual, piezas, pauta y reporte.',always:'Entregas todos los meses con la misma marca.',canje:'Producto a cambio de contenido, sin honorarios.',c360:'Todos los frentes prendidos: medios, prensa, eventos, punto de venta, web y CRM. Apagás lo que no va.'}[k])}</span></button>`).join('');
+  const opt=([k,m])=>{const on=m.fijo||N.mods.has(k);return `<label class="opt${on?' on':''}" style="flex-direction:row;gap:12px;align-items:flex-start;cursor:${m.fijo?'default':'pointer'}"><input type="checkbox" data-a="mod" data-k="${k}" ${on?'checked':''} ${m.fijo?'disabled':''} style="width:20px;height:20px;accent-color:#C8FF1A;flex:none;margin-top:2px"><span><b>${esc(m.nombre)}</b>${m.fijo?' <span class="muted" style="font-size:12px">siempre</span>':''}</span></label>`};
+  const mods=gruposMod().map(([g,ms])=>`<div style="width:100%"><div class="lbl" style="margin:6px 0 8px">${esc(g)}</div><div class="opts">${ms.map(opt).join('')}</div></div>`).join('')+`<div style="width:100%;display:flex;gap:8px;margin-top:4px"><button type="button" class="btn sm" data-a="modTodos">Prender todos</button><button type="button" class="btn sm" data-a="modNinguno">Apagar todos</button></div>`;
   const clis=S.init.clientes.map(c=>`<option value="${esc(c.id)}"${N.cliente===c.id?' selected':''}>${esc(c.nombre)}</option>`).join('');
   const eq=N.equipo.map((m,i)=>`<div class="fgrid" style="align-items:end"><div><label class="lbl" for="eqE${i}">Mail</label><input id="eqE${i}" type="email" data-f="eq" data-i="${i}" data-k="email" value="${esc(m.email)}" placeholder="mail de la persona"></div>
     <div><label class="lbl" for="eqR${i}">Rol</label><select id="eqR${i}" data-f="eq" data-i="${i}" data-k="rol"><option value="equipo"${m.rol==='equipo'?' selected':''}>Equipo (diseño, edición…)</option><option value="creador"${m.rol==='creador'?' selected':''}>Creador</option></select></div>
@@ -287,7 +289,7 @@ function vNueva(){
         <label class="check"><input type="checkbox" data-f="n" data-k="marca" ${N.marca?'checked':''}><span>La marca entra con su usuario para aprobar el brief y las piezas</span></label>
         <label class="check"><input type="checkbox" data-f="n" data-k="kv" ${N.kv?'checked':''}><span>La campaña arranca con un key visual y las piezas salen de él</span></label>
       </div></section>
-    <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">3</span> · Módulos</h2><p class="note" style="margin:0 0 12px">La base ya prende los que suele usar.</p><div class="opts">${mods}</div></section>
+    <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">3</span> · Módulos</h2><p class="note" style="margin:0 0 12px">La base ya prende los que suele usar.</p><div style="display:flex;flex-direction:column;gap:6px">${mods}</div></section>
     <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">4</span> · Tu equipo y creadores</h2><p class="note" style="margin:0 0 12px">Les llega un mail para entrar. Ven solo esta campaña y no ven el presupuesto. Podés dejarlo vacío y sumarlos después.</p>
       <div style="display:flex;flex-direction:column;gap:12px">${eq}</div>
       <button type="button" class="btn sm" data-a="eqMas" style="margin-top:12px">+ Sumar otra persona</button></section>
@@ -313,7 +315,7 @@ function vCamp(){
   else if(t==='creatividades')cuerpo=tPiezas(D,kv);
   else if(t==='comunicacion')cuerpo=tCom(D);
   else if(t==='reporte')cuerpo=tReporte(D);
-  else if(['presupuesto','pauta','calendario','logistica'].includes(t))cuerpo=tItems(D,t);
+  else if(ITEMS[t])cuerpo=tItems(D,t);
   return `<div class="hrow"><div><div class="kicker">${esc(C.cliente?C.cliente.nombre:'')} · ${esc((BASES[C.tipo]||{}).nombre||'')}${rol!=='ejecutivo'?' · Entrás como '+ROL_TXT[rol]:''}</div>
     <h1 class="big">${esc(C.nombre)}</h1>
     <div class="meta"><span class="pill" style="background:${estPill[1]}">${esc(estPill[0])}</span>${C.fecha_inicio||C.fecha_fin?`<span>${fmtF(C.fecha_inicio)} – ${fmtF(C.fecha_fin)}</span>`:''}<span>Ejecutivo: ${esc(C.ejecutivo.nombre)}</span></div></div>${acciones}</div>
@@ -449,15 +451,25 @@ function tCom(D){
 }
 
 const ITEMS={
+  investigacion:{titulo:'Investigación e insights',cols:[['insight','Insight o hallazgo'],['fuente','Fuente'],['estado','Estado']]},
+  produccion:{titulo:'Producción',cols:[['tarea','Tarea (rodaje, fotos, casting…)'],['responsable','Responsable'],['fecha','Fecha','date'],['estado','Estado']]},
+  influencers:{titulo:'Influencers y creadores',cols:[['perfil','Perfil'],['red','Red'],['entregables','Entregables'],['fee','Fee','num'],['estado','Estado']]},
   presupuesto:{titulo:'Partidas',cols:[['partida','Partida'],['tipo','Tipo'],['monto','Monto','num'],['estado','Estado']]},
-  pauta:{titulo:'Plan de pauta',cols:[['pieza','Pieza'],['canal','Canal'],['desde','Desde','date'],['hasta','Hasta','date'],['inversion','Inversión','num'],['resultado','Resultado']]},
+  pauta:{titulo:'Plan de pauta digital',cols:[['pieza','Pieza'],['canal','Canal'],['desde','Desde','date'],['hasta','Hasta','date'],['inversion','Inversión','num'],['resultado','Resultado']]},
+  medios:{titulo:'Medios tradicionales',cols:[['medio','Medio (TV, radio, vía pública…)'],['soporte','Soporte o programa'],['desde','Desde','date'],['hasta','Hasta','date'],['inversion','Inversión','num'],['estado','Estado']]},
   calendario:{titulo:'Calendario de publicación',cols:[['pieza','Pieza'],['red','Red'],['fecha','Fecha','date'],['estado','Estado']]},
+  prensa:{titulo:'Prensa y PR',cols:[['accion','Acción (gacetilla, nota, envío…)'],['medio','Medio o periodista'],['fecha','Fecha','date'],['estado','Estado'],['resultado','Resultado']]},
+  eventos:{titulo:'Eventos y activaciones',cols:[['accion','Acción'],['lugar','Lugar'],['fecha','Fecha','date'],['responsable','Responsable'],['estado','Estado']]},
+  pdv:{titulo:'Punto de venta',cols:[['material','Material (exhibidor, cartel…)'],['local','Local o cadena'],['cantidad','Cantidad'],['fecha','Fecha','date'],['estado','Estado']]},
   logistica:{titulo:'Envíos y canjes',cols:[['destinatario','A quién'],['producto','Qué'],['fecha','Fecha','date'],['estado','Estado']]},
+  web:{titulo:'Web y landing',cols:[['entregable','Entregable'],['link','Link'],['fecha','Fecha','date'],['estado','Estado']]},
+  crm:{titulo:'Email y CRM',cols:[['envio','Envío'],['segmento','Segmento'],['fecha','Fecha','date'],['estado','Estado'],['resultado','Resultado']]},
+  legales:{titulo:'Legales y permisos',cols:[['documento','Documento (derechos, bases, permisos…)'],['responsable','Responsable'],['vence','Vence','date'],['estado','Estado']]},
 };
 function tItems(D,mod){
   const cfg=ITEMS[mod],rows=D.items[mod]||[],esEj=D.mi_rol==='ejecutivo';
   const fmt=(c,v)=>c[2]==='num'?money(v):c[2]==='date'?fmtF(v):esc(v);
-  const total=mod==='presupuesto'||mod==='pauta'?rows.reduce((a,r)=>a+(Number(String(r[mod==='presupuesto'?'monto':'inversion']||'').replace(/[^\d.-]/g,''))||0),0):null;
+  const numCol=(cfg.cols.find(c=>c[2]==='num')||[])[0];const total=numCol?rows.reduce((a,r)=>a+(Number(String(r[numCol]||'').replace(/[^\d.-]/g,''))||0),0):null;
   const piezasOpts=D.piezas.filter(p=>p.estado==='aprobada').map(p=>`<option value="${esc(p.titulo)}">`).join('');
   const form=esEj?`<form id="fItem" data-mod="${mod}" class="fgrid" style="margin-top:14px;align-items:end">${cfg.cols.map(c=>`<div><label class="lbl" for="it_${c[0]}">${c[1]}</label><input id="it_${c[0]}" name="${c[0]}" type="${c[2]==='date'?'date':'text'}" ${c[0]==='pieza'?'list="dlPiezas"':''} ${c[2]==='num'?'inputmode="decimal"':''}></div>`).join('')}<div><button class="btn pri" type="submit" style="width:100%">Agregar</button></div></form><datalist id="dlPiezas">${piezasOpts}</datalist>`:'';
   return `<section class="sec card"><h3>${cfg.titulo}</h3>
@@ -511,7 +523,7 @@ function modalSubir(D,{kv,pieza}){
 function modalModulos(D){
   const C=D.campania;
   modal(`<h2 style="font-size:20px">Módulos de la campaña</h2>
-    ${Object.entries(MODULOS).map(([k,m])=>`<label class="check"><input type="checkbox" name="${k}" ${m.fijo||C.modulos_activos.includes(k)?'checked':''} ${m.fijo?'disabled':''}><span>${esc(m.nombre)}</span></label>`).join('')}
+    ${gruposMod().map(([g,ms])=>`<div class="lbl" style="margin-top:8px">${esc(g)}</div>`+ms.map(([k,m])=>`<label class="check"><input type="checkbox" name="${k}" ${m.fijo||C.modulos_activos.includes(k)?'checked':''} ${m.fijo?'disabled':''}><span>${esc(m.nombre)}</span></label>`).join('')).join('')}
     <hr style="border:0;border-top:1px solid #2a2a2a;width:100%">
     <label class="check"><input type="checkbox" name="_kv" ${C.usa_kv?'checked':''}><span>Arranca con key visual</span></label>
     <label class="check"><input type="checkbox" name="_marca" ${C.marca_aprueba?'checked':''}><span>La marca aprueba el brief y las piezas</span></label>
@@ -536,6 +548,8 @@ document.addEventListener('click',async e=>{
     case 'abrir':await abrir(el.dataset.id);break;
     case 'nueva':S.view='nueva';S.nueva=nuevaInicial();render();break;
     case 'cerrarNueva':S.view=S.camp?'camp':null;render();break;
+    case 'modTodos':{const N=S.nueva;N.mods=new Set(Object.keys(MODULOS).filter(k=>!MODULOS[k].fijo));render();break}
+    case 'modNinguno':{S.nueva.mods=new Set();render();break}
     case 'base':{const N=S.nueva,b=BASES[el.dataset.k];N.base=el.dataset.k;N.mods=new Set(b.modulos);N.kv=b.usa_kv;render();break}
     case 'eqMas':S.nueva.equipo.push({email:'',rol:'equipo',puesto:''});render();break;
     case 'tab':S.tab=el.dataset.k;render();window.scrollTo({top:document.querySelector('.tabs').offsetTop-20});break;

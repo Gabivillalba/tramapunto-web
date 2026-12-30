@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campañas — TRAMA.</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080808;--g1:#111;--g2:#1a1a1a;--line:#232323;--white:#F4F4EF;--muted:#a3a39c;--muted2:#c9c9c2;--green:#C8FF1A;--amber:#ffb547;--blue:#7cc4ff;--red:#ff7a7a;--purple:#c084fc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--white);font:16px/1.5 'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--green)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+h1,h2,h3{margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid #1f1f1f}
+.logo{font-weight:900;font-size:20px;letter-spacing:.18em;color:var(--green);text-decoration:none}
+.top .sub{font-size:14px;color:var(--muted)}
+.top-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.btn{min-height:44px;padding:0 16px;border-radius:3px;border:1px solid #3a3a3a;background:transparent;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--white)}
+.btn.pri{background:var(--green);color:#080808;border-color:var(--green);font-weight:800}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.danger{color:var(--red);border-color:#4a2222}
+.layout{display:flex;flex-wrap:wrap;align-items:stretch;min-height:calc(100vh - 66px)}
+.side{flex:1 1 270px;max-width:100%;padding:24px 20px;border-right:1px solid #1f1f1f}
+.side-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.side-h h2{font-size:15px;color:var(--muted)}
+.clist{display:flex;flex-direction:column;gap:8px}
+.citem{text-align:left;padding:12px 14px;border-radius:4px;border:1px solid #222;background:var(--g1);display:flex;flex-direction:column;gap:3px;width:100%}
+.citem.on{border-color:var(--green);background:#151a05}
+.citem .m{font-size:13px;color:var(--muted)}
+.citem .n{font-size:16px;font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.main{flex:999 1 560px;padding:26px 30px 60px}
+.kicker{font-size:14px;color:var(--muted)}
+.big{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;text-transform:uppercase;margin-top:4px}
+.meta{margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--muted2)}
+.pill{padding:3px 10px;border-radius:99px;font-weight:700;font-size:13px;color:#080808}
+.hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.steps{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.steps li{padding:11px 13px 13px;background:var(--g1);border-top:4px solid #2a2a2a;display:flex;flex-direction:column;gap:1px}
+.steps .p{font-size:12px;font-weight:700;color:var(--muted)}
+.steps .t{font-size:15px;font-weight:700;color:var(--muted)}
+.steps li.done{border-top-color:var(--green)}.steps li.done .p{color:var(--green)}.steps li.done .t{color:var(--white)}
+.steps li.now{border-top-color:var(--amber)}.steps li.now .p{color:var(--amber)}.steps li.now .t{color:var(--white)}
+.steps li.skip{opacity:.45}
+.tabs{margin-top:24px;display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #262626}
+.tab{min-height:44px;padding:0 14px;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:15px;font-weight:700;margin-bottom:-1px}
+.tab.on{color:var(--white);border-bottom-color:var(--green)}
+.tab .b{margin-left:6px;font-size:12px;color:var(--green)}
+.sec{margin-top:22px;display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--g1);border-radius:4px;padding:18px 20px}
+.card h3{font-size:17px;margin-bottom:10px}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font-family:'Anton',sans-serif;font-size:36px;line-height:1.1}
+.kpi .s{font-size:13px;color:var(--muted2)}
+.cols{display:flex;flex-wrap:wrap;gap:16px}
+.cols>*{flex:1 1 320px}
+.row{padding:10px 0;border-top:1px solid #222;font-size:15px}
+.row .s{font-size:13px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted2)}
+.muted{color:var(--muted)}
+.lbl{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:5px}
+input[type=text],input[type=email],input[type=date],input[type=password],input[type=url],select,textarea{width:100%;min-height:44px;padding:8px 12px;background:var(--bg);border:1px solid #333;border-radius:3px;font-size:16px;color-scheme:dark}
+textarea{min-height:84px;resize:vertical}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--green);flex:none;margin-top:1px}
+.pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.piece{background:var(--g1);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:4/5;background:#1b2a28;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .tag{position:absolute;left:10px;bottom:10px;background:#080808;font-size:12px;font-weight:700;padding:3px 8px;border-radius:3px}
+.thumb .ph{font-family:'Anton',sans-serif;font-size:26px;text-transform:uppercase;text-align:center;padding:16px;line-height:1.1}
+.pbody{padding:13px 15px 15px;display:flex;flex-direction:column;gap:5px;flex:1}
+.pt{font-size:16px;font-weight:700}
+.porig{font-size:12px;font-weight:700;color:var(--blue)}
+.pst{font-size:13px;font-weight:700}
+.pnote{font-size:13px;color:var(--muted2);background:var(--g2);padding:8px 10px;border-radius:3px}
+.pact{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.pact .btn{flex:1}
+.kv{display:flex;flex-wrap:wrap;background:var(--g1);border:1.5px solid #4a5e0a;border-radius:4px;overflow:hidden}
+.kv .thumb{flex:1 1 300px;aspect-ratio:auto;min-height:220px}
+.kv .pbody{flex:1 1 300px;padding:20px 22px}
+.vers{font-size:13px;display:flex;flex-direction:column;gap:4px;border-top:1px solid #222;padding-top:8px}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.t th{color:var(--muted);font-weight:600}
+.t .num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.msg{display:flex;gap:12px;padding:12px 0;border-top:1px solid #222}
+.av{flex:none;width:34px;height:34px;border-radius:50%;color:#080808;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.empty{background:var(--g1);border-radius:4px;padding:26px;color:var(--muted2);font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.opt{text-align:left;padding:14px 16px;background:var(--g1);border:1.5px solid #262626;border-radius:4px;display:flex;flex-direction:column;gap:4px;min-height:88px}
+.opt.on{border-color:var(--green);background:#151a05}
+.opt b{font-size:15px}.opt span{font-size:14px;color:var(--muted2)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .box{background:#141414;border:1px solid #2a2a2a;border-radius:6px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green);color:#080808;font-weight:800;padding:12px 18px;border-radius:4px;z-index:60;max-width:90vw}
+.toast.err{background:var(--red)}
+.login{max-width:400px;margin:60px auto;padding:30px;background:var(--g1);border:1px solid #222;border-radius:4px;display:flex;flex-direction:column;gap:14px}
+.demo{background:#1d1607;border-bottom:1px solid #4a3a10;padding:10px 24px;font-size:14px;color:var(--amber);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.demo select{width:auto;min-height:36px;padding:4px 10px;font-size:14px}
+@media (max-width:700px){.main{padding:20px 16px 48px}.side{border-right:0;border-bottom:1px solid #1f1f1f}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px;color:#a3a39c">Cargando…</p></div>
+<script type="module">
+{
+const SB_URL='https://qoyekzqvjszeexdebrls.supabase.co';
+const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWVrenF2anN6ZWV4ZGVicmxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2Mjg5MTcsImV4cCI6MjExMDIwNDkxN30.sJDk9mJ-yWXwRv-OAFllZcn_Qc0DpL97jrK6Td9isbw';
+const DEMO=new URLSearchParams(location.search).has('demo');
+const lib=await import('/lib/ejecutivo.js');
+const {ETAPAS,MODULOS,BASES}=lib;
+
+// ── Estado ──
+const S={init:null,camp:null,tab:'resumen',view:null,nueva:null,busy:false,demoAs:'juli@agencia.com',err:null,sinTablas:false,versAbiertas:{}};
+const $=(s,r=document)=>r.querySelector(s);
+const esc=(x)=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtF=(f)=>{if(!f)return'';const [y,m,d]=String(f).slice(0,10).split('-');return `${+d}/${+m}`};
+const fmtT=(t)=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString('es-AR',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
+const money=(n)=>{const v=Number(String(n||'').replace(/[^\d.-]/g,''));return isNaN(v)?String(n||''):'$'+v.toLocaleString('es-AR')};
+const ROL_TXT={ejecutivo:'Ejecutivo',equipo:'Equipo',marca:'Marca',creador:'Creador'};
+const ROL_COL={ejecutivo:'#C8FF1A',equipo:'#7cc4ff',marca:'#ffb547',creador:'#c084fc'};
+const EST={pendiente:['Para revisar','#ffb547'],revision_marca:['En la marca','#7cc4ff'],aprobada:['Aprobada','#C8FF1A'],cambios:['Cambios pedidos','#ff7a7a']};
+const ini=(n)=>String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+
+function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+
+// ── Sesión ──
+const getTok=()=>{try{return localStorage.getItem('sb_token')}catch(e){return null}};
+async function refrescar(){
+  let rt=null;try{rt=localStorage.getItem('sb_refresh')}catch(e){}
+  if(!rt)return null;
+  try{
+    const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})});
+    const j=await r.json();
+    if(j.access_token){localStorage.setItem('sb_token',j.access_token);if(j.refresh_token)localStorage.setItem('sb_refresh',j.refresh_token);return j.access_token}
+  }catch(e){}
+  return null;
+}
+function salir(){['sb_token','sb_refresh'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});S.init=null;S.camp=null;render()}
+
+// ── API (real o demo) ──
+let demoDb=null;
+async function api(op,data){
+  if(DEMO){
+    const r=await lib.handleEjecutivo({email:S.demoAs,op,data,db:demoDb,svc:{invitar:async()=>{}}});
+    if(r.status!==200)throw new Error(r.body.error||'Error');
+    return r.body;
+  }
+  const go=async(tok)=>fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(tok||'')},body:JSON.stringify({ejec:op,data})});
+  let r=await go(getTok());
+  if(r.status===401){const t=await refrescar();if(t)r=await go(t)}
+  if(r.status===401){salir();throw new Error('Tu sesión venció. Entrá de nuevo.')}
+  const j=await r.json().catch(()=>({}));
+  if(r.status===503&&j.sinTablas){S.sinTablas=true;throw new Error(j.error)}
+  if(!r.ok)throw new Error(j.error||'Algo falló');
+  return j;
+}
+async function subirArchivo(file){
+  if(DEMO)return 'https://demo.tramapunto.com/'+encodeURIComponent(file.name);
+  const pedir=async(tok)=>fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(tok||'')},body:JSON.stringify({accion:'presign_upload',scope:'pieza',content_type:file.type})});
+  let r=await pedir(getTok());
+  if(r.status===401){const t=await refrescar();if(t)r=await pedir(t)}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'No se pudo preparar la subida');
+  const up=await fetch(j.putUrl,{method:'PUT',headers:{'Content-Type':file.type},body:file});
+  if(!up.ok)throw new Error('No se pudo subir el archivo');
+  return j.publicUrl;
+}
+
+// ── Carga ──
+async function cargarInit(){
+  S.err=null;
+  try{S.init=await api('init');}catch(e){S.err=e.message;S.init=null}
+}
+async function abrir(id,tab){
+  S.view='camp';S.tab=tab||'resumen';
+  try{S.camp=await api('campania',{id});history.replaceState(null,'','#'+id.replace(/[^a-zA-Z0-9-]/g,''))}
+  catch(e){toast(e.message,true);S.camp=null;S.view=null}
+  render();
+}
+async function recargar(){
+  const id=S.camp&&S.camp.campania.id;
+  await cargarInit();
+  if(id){try{S.camp=await api('campania',{id})}catch(e){S.camp=null;S.view=null}}
+  render();
+}
+async function hacer(op,data,okMsg){
+  if(S.busy)return false;S.busy=true;
+  try{const r=await api(op,data);if(okMsg)toast(okMsg);S.busy=false;await recargar();return r}
+  catch(e){S.busy=false;toast(e.message,true);return false}
+}
+
+// ── Pantallas ──
+function render(){
+  const app=$('#app');
+  if(!DEMO&&!getTok()){app.innerHTML=vLogin();return}
+  app.innerHTML=vTop()+(S.init?vLayout():vSinInit());
+}
+
+function vTop(){
+  const demoBar=DEMO?`<div class="demo"><strong>Demo con datos de ejemplo.</strong> Nada se guarda. Ver como:
+    <select id="demoAs" aria-label="Ver la demo como">
+      ${[['juli@agencia.com','Juli, ejecutiva'],['fer@estudio.com','Fer, diseñador del equipo'],['ana@lumenskin.com','Lumen Skin, marca'],['mora@gmail.com','Mora, creadora']].map(([v,t])=>`<option value="${v}"${S.demoAs===v?' selected':''}>${t}</option>`).join('')}
+    </select></div>`:'';
+  const who=S.init?(S.init.ejecutivo?esc(S.init.ejecutivo.nombre):esc(S.init.email)):'';
+  return demoBar+`<header class="top"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><a class="logo" href="/">TRAMA.</a><span class="sub">Panel de campañas</span></div>
+  <div class="top-r"><span>${who}</span>${DEMO?'':'<button class="btn sm" data-a="salir">Salir</button>'}</div></header>`;
+}
+
+function vLogin(){
+  return `<header class="top"><a class="logo" href="/">TRAMA.</a></header>
+  <form class="login" id="fLogin">
+    <h1 class="big" style="font-size:36px">Panel de campañas</h1>
+    <p class="note" style="margin:0">Entrá con tu cuenta de TRAMA. Si te sumaron a una campaña, usá el mail donde te llegó la invitación.</p>
+    <div><label class="lbl" for="lEmail">Mail</label><input id="lEmail" type="email" autocomplete="email" required></div>
+    <div><label class="lbl" for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <button class="btn pri" type="submit">Entrar</button>
+    <a href="/perfil.html" class="note">Olvidé mi contraseña</a>
+    <a href="?demo=1" class="note">Ver la demo con datos de ejemplo</a>
+  </form>`;
+}
+
+function vSinInit(){
+  return `<div class="main" style="max-width:720px">${S.sinTablas
+    ?`<div class="empty">El módulo de campañas todavía no está activado. Mientras tanto podés <a href="?demo=1">ver la demo</a>.</div>`
+    :`<div class="empty">${esc(S.err||'No se pudo cargar.')} <button class="btn sm" data-a="reintentar">Reintentar</button></div>`}</div>`;
+}
+
+function vLayout(){
+  const I=S.init;
+  const lista=I.campanias.map(c=>{
+    const est=c.estado==='cerrada'?['Cerrada','#a3a39c']:[ETAPAS[c.etapa],c.etapa>=3?'#ffb547':'#7cc4ff'];
+    const on=S.camp&&S.view==='camp'&&S.camp.campania.id===c.id;
+    return `<button class="citem${on?' on':''}" data-a="abrir" data-id="${esc(c.id)}">
+      <span class="m">${esc(c.cliente_nombre||'')}${c.mi_rol!=='ejecutivo'?' · '+ROL_TXT[c.mi_rol]:''}</span>
+      <span class="n">${esc(c.nombre)}</span>
+      <span class="m"><span class="dot" style="background:${est[1]}"></span>${esc(est[0])}${c.piezas_total?` · ${c.piezas_ok}/${c.piezas_total} piezas`:''}</span></button>`;
+  }).join('');
+  const side=`<aside class="side"><div class="side-h"><h2>Mis campañas</h2>${I.ejecutivo?'<button class="btn pri sm" data-a="nueva">+ Nueva</button>':''}</div>
+    <div class="clist">${lista||'<p class="note">Todavía no hay campañas.</p>'}</div></aside>`;
+  let main;
+  if(S.view==='nueva'&&I.ejecutivo)main=vNueva();
+  else if(S.view==='camp'&&S.camp)main=vCamp();
+  else if(!I.ejecutivo&&!I.campanias.length)main=`<div class="empty">Todavía no te sumaron a ninguna campaña. Si sos ejecutivo de cuentas y querés usar este panel, escribinos a <a href="mailto:info.tramapunto@gmail.com">info.tramapunto@gmail.com</a> (info.tramapunto@gmail.com) y te lo activamos.</div>`;
+  else main=`<div class="empty">${I.ejecutivo?'Elegí una campaña de la lista o creá una nueva.':'Elegí una campaña de la lista.'}</div>`;
+  return `<div class="layout">${side}<main class="main">${main}</main></div>`;
+}
+
+// ── Nueva campaña ──
+function nuevaInicial(){
+  const b='ugc';
+  return {base:b,cliente:S.init.clientes[0]?S.init.clientes[0].id:'_nuevo',cliNombre:'',cliEmail:'',nombre:'',ini:'',fin:'',marca:true,kv:BASES[b].usa_kv,mods:new Set(BASES[b].modulos),equipo:[{email:'',rol:'equipo',puesto:'Diseñador'}]};
+}
+function vNueva(){
+  const N=S.nueva;
+  const bases=Object.entries(BASES).map(([k,b])=>`<button class="opt${N.base===k?' on':''}" data-a="base" data-k="${k}" aria-pressed="${N.base===k}"><b>${esc(b.nombre)}</b><span>${esc({ugc:'Creadores de TRAMA. graban; vos revisás y entregás.',lanzamiento:'Key visual, piezas, pauta y reporte.',always:'Entregas todos los meses con la misma marca.',canje:'Producto a cambio de contenido, sin honorarios.'}[k])}</span></button>`).join('');
+  const mods=Object.entries(MODULOS).map(([k,m])=>{const on=m.fijo||N.mods.has(k);return `<label class="opt${on?' on':''}" style="flex-direction:row;gap:12px;align-items:flex-start;cursor:${m.fijo?'default':'pointer'}"><input type="checkbox" data-a="mod" data-k="${k}" ${on?'checked':''} ${m.fijo?'disabled':''} style="width:20px;height:20px;accent-color:#C8FF1A;flex:none;margin-top:2px"><span><b>${esc(m.nombre)}</b>${m.fijo?' <span class="muted" style="font-size:12px">siempre</span>':''}</span></label>`}).join('');
+  const clis=S.init.clientes.map(c=>`<option value="${esc(c.id)}"${N.cliente===c.id?' selected':''}>${esc(c.nombre)}</option>`).join('');
+  const eq=N.equipo.map((m,i)=>`<div class="fgrid" style="align-items:end"><div><label class="lbl" for="eqE${i}">Mail</label><input id="eqE${i}" type="email" data-f="eq" data-i="${i}" data-k="email" value="${esc(m.email)}" placeholder="mail de la persona"></div>
+    <div><label class="lbl" for="eqR${i}">Rol</label><select id="eqR${i}" data-f="eq" data-i="${i}" data-k="rol"><option value="equipo"${m.rol==='equipo'?' selected':''}>Equipo (diseño, edición…)</option><option value="creador"${m.rol==='creador'?' selected':''}>Creador</option></select></div>
+    <div><label class="lbl" for="eqP${i}">Puesto</label><input id="eqP${i}" type="text" data-f="eq" data-i="${i}" data-k="puesto" value="${esc(m.puesto)}" placeholder="Diseñador, editor…"></div></div>`).join('');
+  return `<a href="#" data-a="cerrarNueva" class="note">← Volver</a>
+  <h1 class="big">Nueva campaña</h1>
+  <p class="note" style="max-width:640px">Elegí una base, completá lo mínimo y prendé los módulos que necesita. Después podés sumar o sacar módulos y gente cuando quieras.</p>
+  <form id="fNueva" class="sec" style="gap:26px">
+    <section><h2 style="font-size:18px;margin-bottom:12px"><span style="color:var(--green)">1</span> · Elegí la base</h2><div class="opts">${bases}</div></section>
+    <section><h2 style="font-size:18px;margin-bottom:12px"><span style="color:var(--green)">2</span> · Datos básicos</h2>
+      <div class="fgrid">
+        <div><label class="lbl" for="nCli">Marca cliente</label><select id="nCli" data-f="n" data-k="cliente">${clis}<option value="_nuevo"${N.cliente==='_nuevo'?' selected':''}>+ Sumar una marca nueva</option></select></div>
+        <div><label class="lbl" for="nNom">Nombre de la campaña</label><input id="nNom" type="text" data-f="n" data-k="nombre" value="${esc(N.nombre)}" placeholder="Ej.: Verano sin filtro" required></div>
+        <div><label class="lbl" for="nIni">Inicio</label><input id="nIni" type="date" data-f="n" data-k="ini" value="${esc(N.ini)}"></div>
+        <div><label class="lbl" for="nFin">Fin</label><input id="nFin" type="date" data-f="n" data-k="fin" value="${esc(N.fin)}"></div>
+      </div>
+      ${N.cliente==='_nuevo'?`<div class="fgrid" style="margin-top:14px"><div><label class="lbl" for="nCliN">Nombre de la marca</label><input id="nCliN" type="text" data-f="n" data-k="cliNombre" value="${esc(N.cliNombre)}"></div><div><label class="lbl" for="nCliE">Mail de contacto de la marca (para que apruebe)</label><input id="nCliE" type="email" data-f="n" data-k="cliEmail" value="${esc(N.cliEmail)}"></div></div>`:''}
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
+        <label class="check"><input type="checkbox" data-f="n" data-k="marca" ${N.marca?'checked':''}><span>La marca entra con su usuario para aprobar el brief y las piezas</span></label>
+        <label class="check"><input type="checkbox" data-f="n" data-k="kv" ${N.kv?'checked':''}><span>La campaña arranca con un key visual y las piezas salen de él</span></label>
+      </div></section>
+    <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">3</span> · Módulos</h2><p class="note" style="margin:0 0 12px">La base ya prende los que suele usar.</p><div class="opts">${mods}</div></section>
+    <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">4</span> · Tu equipo y creadores</h2><p class="note" style="margin:0 0 12px">Les llega un mail para entrar. Ven solo esta campaña y no ven el presupuesto. Podés dejarlo vacío y sumarlos después.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">${eq}</div>
+      <button type="button" class="btn sm" data-a="eqMas" style="margin-top:12px">+ Sumar otra persona</button></section>
+    <div><button class="btn pri" type="submit" style="min-height:50px;padding:0 24px">Crear y armar el brief</button></div>
+  </form>`;
+}
+
+// ── Campaña ──
+function vCamp(){
+  const D=S.camp,C=D.campania,rol=D.mi_rol,esEj=rol==='ejecutivo';
+  const kv=D.piezas.find(p=>p.es_kv);
+  const pend=D.piezas.filter(p=>(esEj&&p.estado==='pendiente')||(rol==='marca'&&p.estado==='revision_marca')).length;
+  const steps=ETAPAS.map((n,i)=>{const skip=!C.usa_kv&&i===2;const cls=skip?'skip':(C.estado==='cerrada'||i<C.etapa)?'done':i===C.etapa?'now':'';
+    return `<li class="${cls}"><span class="p">${skip?'No aplica':cls==='done'?'Listo':cls==='now'?'Ahora':'Paso '+(i+1)}</span><span class="t">${esc(n)}</span></li>`}).join('');
+  const tabs=C.modulos.map(m=>{const n=m==='resumen'?'Resumen':m==='creatividades'?(C.usa_kv?'Key visual y piezas':'Piezas'):MODULOS[m].nombre;
+    return `<button class="tab${S.tab===m?' on':''}" data-a="tab" data-k="${m}">${esc(n)}${m==='creatividades'&&pend?`<span class="b">${pend}</span>`:''}</button>`}).join('');
+  const estPill=C.estado==='cerrada'?['Cerrada','#a3a39c']:[ETAPAS[C.etapa],'#ffb547'];
+  const acciones=esEj?`<div style="display:flex;gap:8px;flex-wrap:wrap">${C.etapa>0&&C.estado!=='cerrada'?'<button class="btn sm" data-a="etapa" data-d="-1">← Etapa anterior</button>':''}${C.estado==='cerrada'?'<button class="btn sm" data-a="reabrir">Reabrir</button>':`<button class="btn sm pri" data-a="etapa" data-d="1">${C.etapa===4?'Cerrar campaña':'Pasar a la siguiente etapa'}</button>`}</div>`:'';
+  let cuerpo='';
+  const t=S.tab;
+  if(t==='resumen')cuerpo=tResumen(D,kv);
+  else if(t==='brief')cuerpo=tBrief(D);
+  else if(t==='creatividades')cuerpo=tPiezas(D,kv);
+  else if(t==='comunicacion')cuerpo=tCom(D);
+  else if(t==='reporte')cuerpo=tReporte(D);
+  else if(['presupuesto','pauta','calendario','logistica'].includes(t))cuerpo=tItems(D,t);
+  return `<div class="hrow"><div><div class="kicker">${esc(C.cliente?C.cliente.nombre:'')} · ${esc((BASES[C.tipo]||{}).nombre||'')}${rol!=='ejecutivo'?' · Entrás como '+ROL_TXT[rol]:''}</div>
+    <h1 class="big">${esc(C.nombre)}</h1>
+    <div class="meta"><span class="pill" style="background:${estPill[1]}">${esc(estPill[0])}</span>${C.fecha_inicio||C.fecha_fin?`<span>${fmtF(C.fecha_inicio)} – ${fmtF(C.fecha_fin)}</span>`:''}<span>Ejecutivo: ${esc(C.ejecutivo.nombre)}</span></div></div>${acciones}</div>
+  <ol class="steps" aria-label="Etapas de la campaña">${steps}</ol>
+  <nav class="tabs" aria-label="Módulos de la campaña">${tabs}${esEj?'<button class="tab" data-a="modulos">+ Módulos</button>':''}</nav>
+  ${cuerpo}`;
+}
+
+function pendientes(D,kv){
+  const C=D.campania,rol=D.mi_rol,out=[];
+  const mias=D.piezas.filter(p=>p.mia&&p.estado==='cambios');
+  const kvOk=!C.usa_kv||(kv&&kv.estado==='aprobada');
+  if(rol==='ejecutivo'){
+    if(['borrador','cambios'].includes(C.brief_estado))out.push([C.brief_estado==='cambios'?'Ajustar el brief: la marca pidió cambios':'Completar y mandar el brief','brief']);
+    const n=D.piezas.filter(p=>p.estado==='pendiente').length;if(n)out.push([`Revisar ${n} pieza${n>1?'s':''}`,'creatividades']);
+    if(C.usa_kv&&!kv&&C.brief_estado==='aprobado')out.push(['Pedirle el key visual a tu equipo o subirlo','creatividades']);
+    if(!D.miembros.length)out.push(['Sumar a tu equipo o a creadores','resumen']);
+    if(C.etapa===4&&C.modulos.includes('pauta')&&!(D.items.pauta||[]).length)out.push(['Cargar el plan de pauta','pauta']);
+    if(C.etapa===5&&C.modulos.includes('reporte'))out.push(['Cargar los resultados','reporte']);
+  }else if(rol==='marca'){
+    if(C.brief_estado==='enviado')out.push(['Aprobar el brief','brief']);
+    const n=D.piezas.filter(p=>p.estado==='revision_marca').length;if(n)out.push([`Aprobar ${n} pieza${n>1?'s':''}`,'creatividades']);
+  }else{
+    if(C.usa_kv&&!kv&&rol==='equipo'&&C.brief_estado==='aprobado')out.push(['Subir el key visual','creatividades']);
+    if(kvOk&&C.brief_estado==='aprobado'&&!D.piezas.some(p=>p.mia&&!p.es_kv))out.push(['Subir tus piezas','creatividades']);
+    for(const p of mias)out.push([`Subir una versión nueva de “${p.titulo}”`,'creatividades']);
+  }
+  return out;
+}
+
+function tResumen(D,kv){
+  const C=D.campania,esEj=D.mi_rol==='ejecutivo';
+  const resto=D.piezas.filter(p=>!p.es_kv);
+  const ok=resto.filter(p=>p.estado==='aprobada').length;
+  const kvTxt=!C.usa_kv?'No aplica':kv?(EST[kv.estado]||['—'])[0]:'Sin subir';
+  const pres=(D.items.presupuesto||[]).reduce((a,r)=>a+(Number(String(r.monto||'').replace(/[^\d.-]/g,''))||0),0);
+  const kpis=[['Etapa',(C.etapa+1)+'/6',ETAPAS[C.etapa]],['Key visual',kvTxt,kv?'Versión '+kv.version:''],['Piezas aprobadas',ok+'/'+resto.length,resto.length-ok?(resto.length-ok)+' en proceso':'—'],
+    esEj&&C.modulos_activos.includes('presupuesto')?['Presupuesto cargado',money(pres),(D.items.presupuesto||[]).length+' partidas']:['Brief','v'+C.brief_version,{borrador:'En borrador',enviado:'En la marca',aprobado:'Aprobado',cambios:'Con cambios pedidos'}[C.brief_estado]]];
+  const pen=pendientes(D,kv);
+  const eventos=D.mensajes.filter(m=>m.tipo==='evento').slice(0,8);
+  const equipo=D.miembros.map(m=>`<div class="row" style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${ROL_COL[m.rol]}">${esc(ini(m.nombre))}</span><div style="flex:1"><div>${esc(m.nombre)}</div><div class="s">${esc(m.puesto||ROL_TXT[m.rol])}${esEj&&m.email?' · '+esc(m.email):''}</div></div>${esEj?`<button class="btn sm danger" data-a="quitar" data-id="${esc(m.id)}" aria-label="Sacar a ${esc(m.nombre)}">Sacar</button>`:''}</div>`).join('');
+  const invitar=esEj?`<form id="fInv" class="fgrid" style="margin-top:14px;align-items:end">
+      <div><label class="lbl" for="iE">Mail</label><input id="iE" type="email" required placeholder="mail de la persona"></div>
+      <div><label class="lbl" for="iR">Rol</label><select id="iR"><option value="equipo">Equipo (diseño, edición…)</option><option value="creador">Creador</option><option value="marca">Marca (aprueba)</option></select></div>
+      <div><label class="lbl" for="iP">Puesto</label><input id="iP" type="text" placeholder="Diseñador, editor…"></div>
+      <div><button class="btn pri" type="submit" style="width:100%">Sumar</button></div></form><p class="note" style="margin:8px 0 0">Le llega un mail para entrar. Si no tiene cuenta en TRAMA. se la creamos.</p>`:'';
+  return `<section class="sec">
+    <div class="grid">${kpis.map(k=>`<div class="card kpi"><div class="l">${esc(k[0])}</div><div class="v">${esc(k[1])}</div><div class="s">${esc(k[2])}</div></div>`).join('')}</div>
+    <div class="cols">
+      <div class="card"><h3>Lo que espera de vos</h3>${pen.length?pen.map(p=>`<div class="row"><a href="#" data-a="tab" data-k="${p[1]}" style="color:var(--white);text-decoration:none"><span class="dot" style="background:var(--green);border-radius:0"></span>${esc(p[0])}</a></div>`).join(''):'<div class="row muted">Nada pendiente por ahora.</div>'}</div>
+      <div class="card"><h3>Equipo de la campaña</h3><div class="row" style="display:flex;gap:12px;align-items:center"><span class="av" style="background:${ROL_COL.ejecutivo}">${esc(ini(C.ejecutivo.nombre))}</span><div><div>${esc(C.ejecutivo.nombre)}</div><div class="s">Ejecutivo · arma y aprueba</div></div></div>${equipo}${invitar}</div>
+    </div>
+    <div class="card"><h3>Últimos movimientos</h3>${eventos.length?eventos.map(m=>`<div class="row"><span class="s">${esc(fmtT(m.created_at))} · ${esc(m.autor_nombre)} · </span>${esc(m.texto)}</div>`).join(''):'<div class="row muted">Todavía no hay movimientos.</div>'}</div>
+  </section>`;
+}
+
+const BRIEF_F=[['objetivo','Objetivo','¿Qué tiene que lograr la campaña?'],['publico','Público','¿A quién le habla?'],['mensaje','Mensaje','La idea que tiene que quedar.'],['tono','Tono','Cómo tiene que sonar y verse.'],['fechas','Fechas','Entregas, publicación, pauta.'],['entregables','Entregables','Qué piezas, en qué formatos y cuántas. Una por línea.'],['referencias','Referencias','Links, marcas o piezas que sirvan de ejemplo.']];
+function tBrief(D){
+  const C=D.campania,rol=D.mi_rol,b=C.brief||{};
+  const est={borrador:['Borrador','#a3a39c'],enviado:['Esperando a la marca','#7cc4ff'],aprobado:['Aprobado','#C8FF1A'],cambios:['La marca pidió cambios','#ff7a7a']}[C.brief_estado];
+  const head=`<div class="hrow" style="align-items:center"><h2 style="font-size:20px">Brief · versión ${C.brief_version}</h2><span class="pill" style="background:${est[1]}">${esc(est[0])}</span></div>
+    ${C.brief_estado==='cambios'&&C.brief_nota?`<div class="pnote"><strong>Cambios pedidos:</strong> ${esc(C.brief_nota)}</div>`:''}`;
+  if(rol==='ejecutivo'){
+    const tieneMarca=C.marca_aprueba&&D.miembros.some(m=>m.rol==='marca');
+    return `<form id="fBrief" class="sec card">${head}
+      ${BRIEF_F.map(([k,l,ph])=>`<div><label class="lbl" for="b_${k}">${l}</label><textarea id="b_${k}" name="${k}" placeholder="${esc(ph)}">${esc(b[k]||'')}</textarea></div>`).join('')}
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Guardar</button>
+      ${C.brief_estado==='aprobado'?'':`<button class="btn pri" type="button" data-a="enviarBrief">${tieneMarca?'Guardar y mandar a la marca':'Guardar y aprobar el brief'}</button>`}</div>
+      <p class="note" style="margin:0">${tieneMarca?'La marca lo ve en su panel y lo aprueba o pide cambios.':'Esta campaña no tiene a la marca aprobando: al mandarlo queda aprobado.'}${C.brief_estado==='aprobado'?' Si lo editás, se abre una versión nueva.':''}</p></form>`;
+  }
+  const filas=BRIEF_F.filter(([k])=>b[k]).map(([k,l])=>`<div><div class="lbl">${l}</div><div style="white-space:pre-line">${esc(b[k])}</div></div>`).join('')||'<p class="muted">El ejecutivo todavía está armando el brief.</p>';
+  const decidir=rol==='marca'&&C.brief_estado==='enviado'?`<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-a="briefOk">Aprobar el brief</button><button class="btn" data-a="briefCambios">Pedir cambios</button></div>`:'';
+  return `<section class="sec card">${head}${filas}${decidir}</section>`;
+}
+
+const esImg=(u)=>/\.(jpe?g|png|webp|gif|heic)(\?|$)/i.test(u||'');
+const esVid=(u)=>/\.(mp4|mov|webm)(\?|$)/i.test(u||'');
+function thumb(p,cls){
+  const u=p.url||'';
+  const real=!/^https:\/\/demo\./.test(u);
+  let inner;
+  if(real&&esImg(u))inner=`<img src="${esc(u)}" alt="${esc(p.titulo)}" loading="lazy">`;
+  else if(real&&esVid(u))inner=`<video src="${esc(u)}" controls preload="metadata" playsinline></video>`;
+  else inner=`<span class="ph">${esc(p.titulo)}</span>`;
+  return `<div class="thumb ${cls||''}">${inner}<span class="tag">${esc(p.formato||'')} · v${p.version}</span></div>`;
+}
+function accionesPieza(D,p){
+  const rol=D.mi_rol,a=[];
+  if((rol==='ejecutivo'&&p.estado==='pendiente')||(rol==='marca'&&p.estado==='revision_marca')){
+    a.push(`<button class="btn pri sm" data-a="pOk" data-id="${esc(p.id)}">${rol==='ejecutivo'&&D.campania.marca_aprueba&&D.miembros.some(m=>m.rol==='marca')?'Aprobar y pasar a la marca':'Aprobar'}</button>`);
+    a.push(`<button class="btn sm" data-a="pCambios" data-id="${esc(p.id)}">Pedir cambios</button>`);
+  }
+  if((p.mia||rol==='ejecutivo')&&p.estado==='cambios')a.push(`<button class="btn pri sm" data-a="pVersion" data-id="${esc(p.id)}">Subir versión nueva</button>`);
+  return a.join('');
+}
+function bloquePieza(D,p){
+  const e=EST[p.estado]||['',''];
+  const ab=S.versAbiertas[p.id];
+  const vers=p.versiones.length?`<button class="btn sm" data-a="vers" data-id="${esc(p.id)}" aria-expanded="${!!ab}">${ab?'Ocultar':'Ver'} versiones (${p.versiones.length})</button>`+(ab?`<div class="vers">${p.versiones.map(v=>`<div>v${v.version} · ${esc(fmtT(v.created_at))} · <a href="${esc(v.url)}" target="_blank" rel="noopener">abrir</a>${v.comentario?' · '+esc(v.comentario):''}</div>`).join('')}</div>`:''):'';
+  return `<div class="pt">${esc(p.titulo)}</div>
+    <div class="s muted" style="font-size:13px">${esc(p.autor_nombre)} · ${esc(ROL_TXT[p.autor_rol]||'')}</div>
+    ${p.es_kv?'':`<div class="porig">${esc(p.origen||'')}</div>`}
+    <div class="pst" style="color:${e[1]}"><span class="dot" style="background:${e[1]}"></span>${esc(e[0])}</div>
+    ${p.nota?`<div class="pnote">${esc(p.nota)}</div>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${/^https:\/\/demo\./.test(p.url||'')?'':`<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a>`}${vers}</div>
+    <div class="pact">${accionesPieza(D,p)}</div>`;
+}
+function tPiezas(D,kv){
+  const C=D.campania,rol=D.mi_rol;
+  const resto=D.piezas.filter(p=>!p.es_kv);
+  const kvOk=!C.usa_kv||(kv&&kv.estado==='aprobada');
+  const puedeKv=C.usa_kv&&!kv&&['ejecutivo','equipo'].includes(rol);
+  const puedePieza=rol!=='marca'&&kvOk;
+  const intro=C.usa_kv?'Todo arranca del key visual. Cuando está aprobado se habilitan las piezas que salen de él, de tu equipo y de los creadores.':'Las piezas salen directo del brief.';
+  const botones=`${puedeKv?'<button class="btn pri" data-a="subir" data-kv="1">+ Subir key visual</button>':''}${puedePieza?'<button class="btn pri" data-a="subir">+ Subir pieza</button>':''}`;
+  let kvBloque='';
+  if(C.usa_kv){
+    kvBloque=kv?`<div class="kv">${thumb(kv)}<div class="pbody"><span style="font-size:13px;font-weight:800;color:var(--green)">KEY VISUAL</span>${bloquePieza(D,kv)}</div></div>`
+      :`<div class="empty">${rol==='marca'?'El key visual todavía está en preparación.':'Todavía no hay key visual. '+(puedeKv?'Subilo para que se habiliten las piezas.':'Lo sube el ejecutivo o su equipo.')}</div>`;
+  }
+  const grilla=resto.length?`<div class="pieces">${resto.map(p=>`<article class="piece">${thumb(p)}<div class="pbody">${bloquePieza(D,p)}</div></article>`).join('')}</div>`
+    :`<div class="empty">${C.usa_kv&&!kvOk?'Las piezas se habilitan cuando el key visual esté aprobado.':rol==='marca'?'Todavía no hay piezas para ver.':'Todavía no hay piezas.'}</div>`;
+  return `<section class="sec"><div class="hrow" style="align-items:center"><p class="note" style="margin:0;max-width:640px">${intro} Cada una pasa por el ejecutivo y, si la marca tiene acceso, por ella. Pedir cambios abre una versión nueva.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${botones}</div></div>
+    ${kvBloque}${C.usa_kv?'<h3 style="font-size:17px">Piezas que salen del key visual</h3>':''}${grilla}</section>`;
+}
+
+function tCom(D){
+  const msgs=D.mensajes.filter(m=>m.tipo==='msg');
+  return `<section class="sec cols"><div class="card" style="flex:2 1 420px"><h3>Hilo de la campaña</h3><p class="note" style="margin:-4px 0 8px">Todo lo que se habla con la marca, el equipo y los creadores queda acá, con fecha.</p>
+    <form id="fMsg" style="display:flex;gap:8px;margin-bottom:6px"><label for="mTxt" class="lbl" style="position:absolute;left:-9999px">Mensaje</label><input id="mTxt" type="text" placeholder="Escribí un mensaje para todos" required style="flex:1"><button class="btn pri" type="submit">Enviar</button></form>
+    ${msgs.length?msgs.map(m=>`<div class="msg"><span class="av" style="background:${ROL_COL[m.autor_rol]||'#888'}">${esc(ini(m.autor_nombre))}</span><div><div class="s muted" style="font-size:13px"><strong style="color:var(--white)">${esc(m.autor_nombre)}</strong> · ${esc(ROL_TXT[m.autor_rol]||'')} · ${esc(fmtT(m.created_at))}</div><div style="white-space:pre-line">${esc(m.texto)}</div></div></div>`).join(''):'<div class="row muted">Todavía no hay mensajes.</div>'}</div>
+    <div class="card" style="flex:1 1 260px"><h3>Avisos</h3><div class="note" style="display:flex;flex-direction:column;gap:8px"><div>Quien sumás a la campaña recibe un mail para entrar.</div><div>Todo lo que pasa (piezas, aprobaciones, cambios) queda en Últimos movimientos del Resumen.</div></div></div></section>`;
+}
+
+const ITEMS={
+  presupuesto:{titulo:'Partidas',cols:[['partida','Partida'],['tipo','Tipo'],['monto','Monto','num'],['estado','Estado']]},
+  pauta:{titulo:'Plan de pauta',cols:[['pieza','Pieza'],['canal','Canal'],['desde','Desde','date'],['hasta','Hasta','date'],['inversion','Inversión','num'],['resultado','Resultado']]},
+  calendario:{titulo:'Calendario de publicación',cols:[['pieza','Pieza'],['red','Red'],['fecha','Fecha','date'],['estado','Estado']]},
+  logistica:{titulo:'Envíos y canjes',cols:[['destinatario','A quién'],['producto','Qué'],['fecha','Fecha','date'],['estado','Estado']]},
+};
+function tItems(D,mod){
+  const cfg=ITEMS[mod],rows=D.items[mod]||[],esEj=D.mi_rol==='ejecutivo';
+  const fmt=(c,v)=>c[2]==='num'?money(v):c[2]==='date'?fmtF(v):esc(v);
+  const total=mod==='presupuesto'||mod==='pauta'?rows.reduce((a,r)=>a+(Number(String(r[mod==='presupuesto'?'monto':'inversion']||'').replace(/[^\d.-]/g,''))||0),0):null;
+  const piezasOpts=D.piezas.filter(p=>p.estado==='aprobada').map(p=>`<option value="${esc(p.titulo)}">`).join('');
+  const form=esEj?`<form id="fItem" data-mod="${mod}" class="fgrid" style="margin-top:14px;align-items:end">${cfg.cols.map(c=>`<div><label class="lbl" for="it_${c[0]}">${c[1]}</label><input id="it_${c[0]}" name="${c[0]}" type="${c[2]==='date'?'date':'text'}" ${c[0]==='pieza'?'list="dlPiezas"':''} ${c[2]==='num'?'inputmode="decimal"':''}></div>`).join('')}<div><button class="btn pri" type="submit" style="width:100%">Agregar</button></div></form><datalist id="dlPiezas">${piezasOpts}</datalist>`:'';
+  return `<section class="sec card"><h3>${cfg.titulo}</h3>
+    <div class="scroll"><table class="t" style="min-width:${cfg.cols.length*120}px"><thead><tr>${cfg.cols.map(c=>`<th scope="col"${c[2]==='num'?' class="num"':''}>${c[1]}</th>`).join('')}${esEj?'<th scope="col"><span style="position:absolute;left:-9999px">Acciones</span></th>':''}</tr></thead>
+    <tbody>${rows.length?rows.map(r=>`<tr>${cfg.cols.map(c=>`<td${c[2]==='num'?' class="num"':''}>${fmt(c,r[c[0]])}</td>`).join('')}${esEj?`<td class="num"><button class="btn sm danger" data-a="itemBorrar" data-mod="${mod}" data-id="${esc(r.id)}">Borrar</button></td>`:''}</tr>`).join(''):`<tr><td colspan="${cfg.cols.length+(esEj?1:0)}" class="muted">Todavía no hay filas.</td></tr>`}</tbody>
+    ${total!=null&&rows.length?`<tfoot><tr><th scope="row" colspan="${cfg.cols.findIndex(c=>c[2]==='num')}">Total</th><td class="num"><strong>${money(total)}</strong></td><td colspan="${cfg.cols.length-cfg.cols.findIndex(c=>c[2]==='num')-1+(esEj?1:0)}"></td></tr></tfoot>`:''}</table></div>
+    ${form}${mod==='presupuesto'?'<p class="note" style="margin:0">Los pagos a creadores de TRAMA. siguen saliendo por Mercado Pago, con el 90/10 de siempre.</p>':''}${mod==='pauta'?'<p class="note" style="margin:0">Conviene pautar solo piezas aprobadas: el campo Pieza te las sugiere.</p>':''}</section>`;
+}
+
+const REP_F=[['alcance','Alcance'],['interacciones','Interacciones'],['clics','Clics'],['ventas','Ventas'],['nota','Conclusiones']];
+function tReporte(D){
+  const r=D.campania.reporte||{},esEj=D.mi_rol==='ejecutivo';
+  if(!esEj)return `<section class="sec card"><h3>Reporte de resultados</h3>${REP_F.some(([k])=>r[k])?`<div class="grid">${REP_F.filter(([k])=>r[k]&&k!=='nota').map(([k,l])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${esc(r[k])}</div></div>`).join('')}</div>${r.nota?`<p style="white-space:pre-line">${esc(r.nota)}</p>`:''}`:'<p class="muted">El ejecutivo todavía no cargó los resultados.</p>'}</section>`;
+  return `<form id="fRep" class="sec card"><h3>Reporte de resultados</h3><div class="fgrid">${REP_F.filter(f=>f[0]!=='nota').map(([k,l])=>`<div><label class="lbl" for="r_${k}">${l}</label><input id="r_${k}" name="${k}" type="text" value="${esc(r[k]||'')}"></div>`).join('')}</div>
+    <div><label class="lbl" for="r_nota">Conclusiones</label><textarea id="r_nota" name="nota">${esc(r.nota||'')}</textarea></div><div><button class="btn pri" type="submit">Guardar reporte</button></div><p class="note" style="margin:0">La marca lo ve en su panel.</p></form>`;
+}
+
+// ── Modales ──
+function modal(html,onSubmit){
+  const m=document.createElement('div');m.className='modal';m.innerHTML=`<form class="box">${html}</form>`;
+  document.body.appendChild(m);
+  const f=m.querySelector('form');
+  const cerrar=()=>m.remove();
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-cerrar]'))cerrar()});
+  m.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
+  f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;const ok=await onSubmit(f);if(ok!==false)cerrar();else b.disabled=false});
+  const first=f.querySelector('input,textarea,select');if(first)first.focus();
+}
+function modalNota(titulo,cb){
+  modal(`<h2 style="font-size:20px">${esc(titulo)}</h2><div><label class="lbl" for="mNota">¿Qué hay que cambiar?</label><textarea id="mNota" required></textarea></div><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">Pedir cambios</button></div>`,
+    async f=>cb(f.querySelector('#mNota').value.trim()));
+}
+function modalSubir(D,{kv,pieza}){
+  const titulo=pieza?`Versión nueva de “${pieza.titulo}”`:kv?'Subir key visual':'Subir pieza';
+  modal(`<h2 style="font-size:20px">${esc(titulo)}</h2>
+    ${pieza?'':`<div><label class="lbl" for="sT">Título</label><input id="sT" type="text" required placeholder="${kv?'Ej.: El paso que no se nota':'Ej.: Placa de pauta 4:5'}"></div>
+    <div><label class="lbl" for="sF">Formato</label><select id="sF">${['9:16','4:5','1:1','16:9','Web','Impreso','Otro'].map(x=>`<option>${x}</option>`).join('')}</select></div>`}
+    <div><label class="lbl" for="sA">Archivo (imagen, video o PDF)</label><input id="sA" type="file" accept="image/*,video/*,application/pdf" style="font-size:15px"></div>
+    <div><label class="lbl" for="sL">O pegá un link (Drive, Figma, WeTransfer…)</label><input id="sL" type="url" placeholder="https://"></div>
+    <div><label class="lbl" for="sC">Comentario (opcional)</label><textarea id="sC" style="min-height:60px"></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">Subir</button></div>`,
+  async f=>{
+    const file=f.querySelector('#sA').files[0];let url=f.querySelector('#sL').value.trim();
+    if(!file&&!url){toast('Elegí un archivo o pegá un link',true);return false}
+    try{if(file){toast('Subiendo…');url=await subirArchivo(file)}}catch(e){toast(e.message,true);return false}
+    const data={id:D.campania.id,url,comentario:f.querySelector('#sC').value.trim()};
+    if(pieza)data.pieza_id=pieza.id;else{data.titulo=f.querySelector('#sT').value.trim();data.formato=f.querySelector('#sF').value;data.es_kv=!!kv}
+    return !!(await hacer('subir_pieza',data,'Listo, ya está para revisar'));
+  });
+}
+function modalModulos(D){
+  const C=D.campania;
+  modal(`<h2 style="font-size:20px">Módulos de la campaña</h2>
+    ${Object.entries(MODULOS).map(([k,m])=>`<label class="check"><input type="checkbox" name="${k}" ${m.fijo||C.modulos_activos.includes(k)?'checked':''} ${m.fijo?'disabled':''}><span>${esc(m.nombre)}</span></label>`).join('')}
+    <hr style="border:0;border-top:1px solid #2a2a2a;width:100%">
+    <label class="check"><input type="checkbox" name="_kv" ${C.usa_kv?'checked':''}><span>Arranca con key visual</span></label>
+    <label class="check"><input type="checkbox" name="_marca" ${C.marca_aprueba?'checked':''}><span>La marca aprueba el brief y las piezas</span></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">Guardar</button></div>`,
+  async f=>{
+    const mods=Object.keys(MODULOS).filter(k=>f.elements[k]&&f.elements[k].checked);
+    return !!(await hacer('modulos',{id:C.id,modulos:mods,usa_kv:f.elements._kv.checked,marca_aprueba:f.elements._marca.checked},'Módulos guardados'));
+  });
+}
+
+// ── Eventos ──
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el)return;
+  const a=el.dataset.a;
+  if(['mod'].includes(a))return;
+  if(el.tagName==='A'&&!el.getAttribute('href').startsWith('?'))e.preventDefault();
+  const D=S.camp,C=D&&D.campania;
+  const pz=(id)=>D.piezas.find(p=>p.id===id);
+  switch(a){
+    case 'salir':salir();break;
+    case 'reintentar':await cargarInit();render();break;
+    case 'abrir':await abrir(el.dataset.id);break;
+    case 'nueva':S.view='nueva';S.nueva=nuevaInicial();render();break;
+    case 'cerrarNueva':S.view=S.camp?'camp':null;render();break;
+    case 'base':{const N=S.nueva,b=BASES[el.dataset.k];N.base=el.dataset.k;N.mods=new Set(b.modulos);N.kv=b.usa_kv;render();break}
+    case 'eqMas':S.nueva.equipo.push({email:'',rol:'equipo',puesto:''});render();break;
+    case 'tab':S.tab=el.dataset.k;render();window.scrollTo({top:document.querySelector('.tabs').offsetTop-20});break;
+    case 'etapa':{const d=+el.dataset.d;const n=C.etapa+d;if(d>0&&n===5&&!confirmar('¿Cerrar la campaña?'))break;await hacer('etapa',{id:C.id,etapa:n<0?0:n===2&&!C.usa_kv?(d>0?3:1):n},d>0?'Listo':'');break}
+    case 'reabrir':await hacer('etapa',{id:C.id,etapa:4},'Campaña reabierta');break;
+    case 'modulos':modalModulos(D);break;
+    case 'quitar':await hacer('quitar',{id:C.id,miembro_id:el.dataset.id},'Listo');break;
+    case 'enviarBrief':{const f=$('#fBrief');const ok=await hacer('guardar_brief',{id:C.id,brief:Object.fromEntries(new FormData(f))});if(ok)await hacer('enviar_brief',{id:C.id},'Listo');break}
+    case 'briefOk':await hacer('decidir_brief',{id:C.id,aprobar:true},'Brief aprobado');break;
+    case 'briefCambios':modalNota('Pedir cambios en el brief',n=>hacer('decidir_brief',{id:C.id,aprobar:false,nota:n},'Le avisamos al ejecutivo').then(Boolean));break;
+    case 'subir':modalSubir(D,{kv:!!el.dataset.kv});break;
+    case 'pOk':await hacer('decidir_pieza',{id:C.id,pieza_id:el.dataset.id,aprobar:true},'Aprobada');break;
+    case 'pCambios':modalNota(`Pedir cambios en “${pz(el.dataset.id).titulo}”`,n=>hacer('decidir_pieza',{id:C.id,pieza_id:el.dataset.id,aprobar:false,nota:n},'Le avisamos a quien la subió').then(Boolean));break;
+    case 'pVersion':modalSubir(D,{pieza:pz(el.dataset.id)});break;
+    case 'vers':S.versAbiertas[el.dataset.id]=!S.versAbiertas[el.dataset.id];render();break;
+    case 'itemBorrar':await hacer('item',{id:C.id,modulo:el.dataset.mod,item_id:el.dataset.id,borrar:true},'Fila borrada');break;
+  }
+});
+// Confirmación propia (sin confirm() del navegador): un segundo toque dentro de 4 s.
+let armado=0;
+function confirmar(msg){if(Date.now()-armado<4000){armado=0;return true}armado=Date.now();toast(msg+' Tocá de nuevo para confirmar.');return false}
+
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='demoAs'){S.demoAs=el.value;S.camp=null;S.view=null;cargarInit().then(()=>{const id=S.init.campanias[0]&&S.init.campanias[0].id;id?abrir(id):render()});return}
+  if(el.dataset.a==='mod'){const s=S.nueva.mods;el.checked?s.add(el.dataset.k):s.delete(el.dataset.k);el.closest('.opt').classList.toggle('on',el.checked);return}
+  if(el.dataset.f==='n'){const k=el.dataset.k;S.nueva[k]=el.type==='checkbox'?el.checked:el.value;if(k==='cliente')render();return}
+  if(el.dataset.f==='eq'){S.nueva.equipo[+el.dataset.i][el.dataset.k]=el.value}
+});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.f==='n'&&el.type!=='checkbox'&&el.tagName!=='SELECT')S.nueva[el.dataset.k]=el.value;
+  if(el.dataset.f==='eq')S.nueva.equipo[+el.dataset.i][el.dataset.k]=el.value;
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(f.closest('.modal'))return;
+  e.preventDefault();
+  const C=S.camp&&S.camp.campania;
+  if(f.id==='fLogin'){
+    const email=$('#lEmail').value.trim(),password=$('#lPass').value;
+    const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_ANON,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.access_token){toast('Mail o contraseña incorrectos',true);return}
+    localStorage.setItem('sb_token',j.access_token);if(j.refresh_token)localStorage.setItem('sb_refresh',j.refresh_token);
+    await arrancar();return;
+  }
+  if(f.id==='fNueva'){
+    const N=S.nueva;
+    const data={nombre:N.nombre,tipo:N.base,fecha_inicio:N.ini,fecha_fin:N.fin,marca_aprueba:N.marca,usa_kv:N.kv,modulos:[...N.mods],equipo:N.equipo.filter(m=>m.email.trim())};
+    if(N.cliente==='_nuevo')data.cliente_nuevo={nombre:N.cliNombre,email:N.cliEmail};else data.cliente_id=N.cliente;
+    const r=await hacer('crear',data,'Campaña creada');
+    if(r&&r.id){S.nueva=null;await abrir(r.id,'brief')}
+    return;
+  }
+  if(f.id==='fBrief'){await hacer('guardar_brief',{id:C.id,brief:Object.fromEntries(new FormData(f))},'Brief guardado');return}
+  if(f.id==='fMsg'){const t=$('#mTxt').value.trim();if(t&&await hacer('mensaje',{id:C.id,texto:t}))S.tab='comunicacion';return}
+  if(f.id==='fInv'){await hacer('invitar',{id:C.id,email:$('#iE').value.trim(),rol:$('#iR').value,puesto:$('#iP').value.trim()},'Listo, le llega un mail para entrar');return}
+  if(f.id==='fItem'){await hacer('item',{id:C.id,modulo:f.dataset.mod,data:Object.fromEntries(new FormData(f))},'Fila agregada');return}
+  if(f.id==='fRep'){await hacer('reporte',{id:C.id,reporte:Object.fromEntries(new FormData(f))},'Reporte guardado');return}
+});
+
+// ── Demo ──
+function semillaDemo(){
+  const d=(n)=>new Date(Date.now()-n*36e5).toISOString();
+  const C1='demo-c1',C2='demo-c2',C3='demo-c3';
+  const ej={id:'demo-e1',email:'juli@agencia.com',nombre:'Juli M.',agencia:'Agencia Delta',activo:true};
+  const pz=(id,camp,es_kv,titulo,formato,origen,autor,rol,estado,version,extra={})=>({id,campania_id:camp,es_kv,titulo,formato,origen,autor_email:autor[0],autor_nombre:autor[1],autor_rol:rol,estado,version,url:'https://demo.tramapunto.com/'+id+'.jpg',nota:'',created_at:d(48-version),updated_at:d(10),...extra});
+  const FER=['fer@estudio.com','Fer D.'],MORA=['mora@gmail.com','Mora L.'],SANTI=['santi@gmail.com','Santi R.'];
+  const piezas=[
+    pz('p0',C1,true,'El paso que no se nota','4:5','Key visual',FER,'equipo','aprobada',3),
+    pz('p1',C1,false,'Story 9:16 del key visual','9:16','Adaptación del KV',FER,'equipo','pendiente',1),
+    pz('p2',C1,false,'Banner web 1200×400','Web','Adaptación del KV',FER,'equipo','revision_marca',2),
+    pz('p3',C1,false,'Rutina de 30 segundos','9:16','UGC sobre el brief y el KV',MORA,'creador','pendiente',2),
+    pz('p4',C1,false,'Antes de la playa','9:16','UGC sobre el brief y el KV',SANTI,'creador','aprobada',1),
+    pz('p5',C1,false,'Unboxing honesto','9:16','UGC sobre el brief y el KV',MORA,'creador','cambios',1,{nota:'Mostrar el envase de frente en los primeros 3 segundos.',cambios_de:'marca'}),
+  ];
+  const versiones=piezas.flatMap(p=>Array.from({length:p.version},(_,i)=>({id:p.id+'v'+(i+1),pieza_id:p.id,version:i+1,url:p.url,comentario:i?'Con los cambios pedidos':'',created_at:d(60-i*12)})));
+  const ev=(camp,h,autor,rol,texto,tipo='evento')=>({id:'e'+Math.random().toString(36).slice(2),campania_id:camp,autor_email:'',autor_nombre:autor,autor_rol:rol,tipo,texto,created_at:d(h)});
+  return {
+    ejecutivos:[ej],
+    ej_clientes:[{id:'cl1',ejecutivo_id:ej.id,nombre:'Lumen Skin',email:'ana@lumenskin.com'},{id:'cl2',ejecutivo_id:ej.id,nombre:'Papelera Norte',email:''},{id:'cl3',ejecutivo_id:ej.id,nombre:'Café Olmo',email:''}],
+    ej_campanias:[
+      {id:C1,ejecutivo_id:ej.id,cliente_id:'cl1',nombre:'Verano sin filtro',tipo:'lanzamiento',etapa:3,estado:'activa',modulos:['brief','creatividades','comunicacion','presupuesto','pauta','reporte'],usa_kv:true,marca_aprueba:true,fecha_inicio:'2027-01-06',fecha_fin:'2027-02-14',
+        brief:{objetivo:'Lanzar el sérum con FPS como “el paso que no se nota” en la rutina de verano.',publico:'Mujeres de 22 a 35, AMBA y Córdoba, que ya usan protector.',mensaje:'Protección diaria que no deja la cara blanca ni brillosa.',tono:'Real, casero, nada de estudio.',fechas:'Piezas al 20 ene · pauta del 24 ene al 14 feb.',entregables:'Key visual + adaptaciones (story, banner, placas de pauta)\n4 reels 9:16 de creadores\n8 fotos de producto en uso'},
+        brief_version:2,brief_estado:'aprobado',reporte:{},created_at:d(200),updated_at:d(1)},
+      {id:C2,ejecutivo_id:ej.id,cliente_id:'cl2',nombre:'Vuelta al cole',tipo:'ugc',etapa:0,estado:'activa',modulos:['brief','creatividades','comunicacion','presupuesto'],usa_kv:true,marca_aprueba:false,fecha_inicio:'2027-02-15',fecha_fin:'2027-03-15',brief:{objetivo:'Que las familias elijan la línea nueva de cuadernos para marzo.'},brief_version:1,brief_estado:'borrador',reporte:{},created_at:d(30),updated_at:d(5)},
+      {id:C3,ejecutivo_id:ej.id,cliente_id:'cl3',nombre:'Menú de otoño',tipo:'canje',etapa:5,estado:'cerrada',modulos:['brief','creatividades','comunicacion','logistica'],usa_kv:false,marca_aprueba:false,brief:{objetivo:'Mostrar el menú nuevo con creadores gastronómicos de la zona.',entregables:'3 reels 9:16'},brief_version:1,brief_estado:'aprobado',reporte:{},created_at:d(900),updated_at:d(600)},
+    ],
+    ej_miembros:[
+      {id:'mb1',campania_id:C1,email:'fer@estudio.com',nombre:'Fer D.',rol:'equipo',puesto:'Diseñador',created_at:d(190)},
+      {id:'mb2',campania_id:C1,email:'ana@lumenskin.com',nombre:'Lumen Skin',rol:'marca',puesto:'Marca',created_at:d(189)},
+      {id:'mb3',campania_id:C1,email:'mora@gmail.com',nombre:'Mora L.',rol:'creador',puesto:'Creadora',created_at:d(150)},
+      {id:'mb4',campania_id:C1,email:'santi@gmail.com',nombre:'Santi R.',rol:'creador',puesto:'Creador',created_at:d(150)},
+    ],
+    ej_piezas:piezas,ej_versiones:versiones,
+    ej_mensajes:[
+      ev(C1,150,'Juli M.','ejecutivo','Brief v2 aprobado por la marca. Fer arranca con el key visual.','msg'),
+      ev(C1,40,'Lumen Skin','marca','En el unboxing nos gustaría ver el envase de frente al principio.','msg'),
+      ev(C1,20,'Mora L.','creador','¡Listo! Subí la v2 de “Rutina de 30 segundos” con el texto corregido.','msg'),
+      ev(C1,120,'Lumen Skin','marca','Aprobó “El paso que no se nota”'),
+      ev(C1,40,'Lumen Skin','marca','Pidió cambios en “Unboxing honesto”'),
+      ev(C1,20,'Mora L.','creador','Subió la v2 de “Rutina de 30 segundos”'),
+      ev(C1,3,'Fer D.','equipo','Subió “Story 9:16 del key visual”'),
+    ],
+    ej_items:[
+      {id:'i1',campania_id:C1,modulo:'presupuesto',data:{partida:'Creadores (2)',tipo:'Honorarios',monto:'600000',estado:'Acordado'},created_at:d(100)},
+      {id:'i2',campania_id:C1,modulo:'presupuesto',data:{partida:'Diseño del KV y adaptaciones',tipo:'Equipo',monto:'450000',estado:'Acordado'},created_at:d(99)},
+      {id:'i3',campania_id:C1,modulo:'presupuesto',data:{partida:'Pauta Meta',tipo:'Pauta',monto:'700000',estado:'Reservado'},created_at:d(98)},
+      {id:'i4',campania_id:C1,modulo:'pauta',data:{pieza:'Antes de la playa',canal:'Reels + Stories',desde:'2027-01-24',hasta:'2027-02-14',inversion:'300000',resultado:'Por empezar'},created_at:d(50)},
+      {id:'i5',campania_id:C3,modulo:'logistica',data:{destinatario:'Lu G.',producto:'Menú para dos',fecha:'2026-11-03',estado:'Entregado'},created_at:d(700)},
+    ],
+  };
+}
+
+// ── Arranque ──
+async function arrancar(){
+  if(DEMO&&!demoDb)demoDb=lib.memoryDb(semillaDemo());
+  await cargarInit();
+  const h=location.hash.slice(1);
+  if(S.init&&h&&S.init.campanias.some(c=>c.id===h)){await abrir(h);return}
+  if(S.init&&S.init.campanias.length&&window.innerWidth>900){await abrir(S.init.campanias[0].id);return}
+  render();
+}
+if(DEMO||getTok())arrancar();else render();
+}
+</script>
+</body>
+</html>

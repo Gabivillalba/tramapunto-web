@@ -9,6 +9,7 @@
 import { encrypt } from '../lib/mp-crypto.js';
 import { presignPutUrl, buildMediaTarget } from '../lib/r2-presign.js';
 import BIBLIOTECA from './_data/biblioteca.js';
+import { handleEjecutivo, restDb } from '../lib/ejecutivo.js';
 
 const SB_URL     = process.env.SUPABASE_URL;
 const SB_SERVICE = process.env.SUPABASE_SERVICE_KEY;
@@ -91,6 +92,40 @@ async function labsSubActiva(encEmail) {
 function labsCodigoCert() {
   const s = (globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   return `TL-${s.slice(0, 4)}-${s.slice(4, 8)}`;
+}
+
+// Alta de quien suman a una campaña del ejecutivo: si no tiene cuenta en TRAMA. se la
+// creamos y le llega el mail para elegir contraseña; siempre le avisamos por mail.
+async function invitarEj({ email, rol, campania, ejecutivo }) {
+  const H = { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, 'Content-Type': 'application/json' };
+  const site = process.env.SITE_URL || 'https://www.tramapunto.com';
+  let nueva = false;
+  const pass = 'Trama' + Math.random().toString(36).slice(2, 10) + Math.floor(10 + Math.random() * 89) + '!';
+  const cr = await fetch(`${SB_URL}/auth/v1/admin/users`, {
+    method: 'POST', headers: H,
+    body: JSON.stringify({ email, password: pass, email_confirm: true, user_metadata: { rol: rol === 'marca' ? 'marca' : 'equipo' } }),
+  });
+  if (cr.ok) {
+    nueva = true;
+    await fetch(`${SB_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(`${site}/reset.html`)}`, {
+      method: 'POST', headers: H, body: JSON.stringify({ email }),
+    }).catch(() => {});
+  }
+  if (!process.env.RESEND_API_KEY) return;
+  const esc = (x) => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const que = rol === 'marca' ? 'aprobar el brief y las piezas' : 'subir y seguir las piezas';
+  const html = `<div style="font-family:Arial,sans-serif;background:#080808;color:#F4F4EF;padding:32px">`
+    + `<div style="font-weight:900;letter-spacing:.18em;color:#C8FF1A;font-size:18px">TRAMA.</div>`
+    + `<h1 style="font-size:22px;margin:20px 0 8px">Te sumaron a “${esc(campania)}”</h1>`
+    + `<p style="font-size:15px;line-height:1.5">${esc(ejecutivo)} te invitó a la campaña para ${que}.</p>`
+    + (nueva ? `<p style="font-size:15px;line-height:1.5">Te creamos una cuenta con este mail. En otro mail te llega el link para elegir tu contraseña.</p>` : '')
+    + `<p style="margin:24px 0"><a href="${site}/ejecutivo" style="background:#C8FF1A;color:#080808;padding:12px 18px;text-decoration:none;font-weight:800;border-radius:3px">Abrir la campaña</a></p>`
+    + `</div>`;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'TRAMA. <info@tramapunto.com>', reply_to: 'info.tramapunto@gmail.com', to: [email], subject: `Te sumaron a la campaña “${campania}” en TRAMA.`, html }),
+  }).catch(() => {});
 }
 
 export default async function handler(req, res) {
@@ -210,6 +245,19 @@ export default async function handler(req, res) {
     }
   }
 
+  // ══ Módulo de campañas del ejecutivo de cuentas ══
+  // Vive acá (y no en un archivo nuevo) por el tope de 12 funciones. La lógica y los
+  // permisos por rol están en lib/ejecutivo.js; las tablas ej_* no tienen acceso público.
+  if (req.body && typeof req.body.ejec === 'string') {
+    const db = restDb({ url: SB_URL, key: SB_SERVICE });
+    const r = await handleEjecutivo({ email, op: req.body.ejec, data: req.body.data, db, svc: { invitar: invitarEj } });
+    if (r.status === 500 && /Supabase 404|PGRST205|does not exist/i.test(String(r.body.detalle || ''))) {
+      return res.status(503).json({ error: 'El módulo de campañas todavía no está activado en la base.', sinTablas: true });
+    }
+    if (r.status === 500) console.error('ejecutivo error:', req.body.ejec, r.body.detalle);
+    return res.status(r.status).json(r.status === 500 ? { error: r.body.error } : r.body);
+  }
+
   // ══ Firma de subida a Cloudflare R2 (presigned PUT): video o imagen ══
   // El navegador pide acá una URL temporal y sube el archivo DIRECTO a R2.
   // Gated por el JWT válido (ya verificado arriba). El Secret de R2 nunca sale del server.
@@ -224,6 +272,7 @@ export default async function handler(req, res) {
       video: { folder: 'videos', family: 'video' },
       reel: { folder: 'reels', family: 'video' },
       foto: { folder: 'fotos', family: 'image' },
+      pieza: { folder: 'piezas', family: 'pieza' },
     };
     const cfg = scopeMap[(req.body && req.body.scope)] || scopeMap.video;
     const target = buildMediaTarget({

@@ -1108,6 +1108,28 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, cursos: cursos || [], categorias: categorias || [], anuncios: anuncios || [] });
       }
 
+      // — Ejecutivos de cuentas (módulo de campañas): listar y dar de alta/baja —
+      case 'ej_list': {
+        const [ejs, camps] = await Promise.all([
+          sb('ejecutivos?select=*&order=created_at.desc'),
+          sb('ej_campanias?select=ejecutivo_id,estado'),
+        ]);
+        const cuenta = {};
+        for (const c of camps || []) cuenta[c.ejecutivo_id] = (cuenta[c.ejecutivo_id] || 0) + 1;
+        return res.status(200).json({ ok: true, data: (ejs || []).map((e) => ({ ...e, campanias: cuenta[e.id] || 0 })) });
+      }
+      case 'ej_set': {
+        const email = String(payload.email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Mail no válido' });
+        const row = { email, activo: payload.activo !== false };
+        if (payload.nombre !== undefined) row.nombre = String(payload.nombre || '').slice(0, 120) || null;
+        if (payload.agencia !== undefined) row.agencia = String(payload.agencia || '').slice(0, 120) || null;
+        const ya = await sb(`ejecutivos?email=eq.${encodeURIComponent(email)}&select=id`);
+        if (ya && ya[0]) await sb(`ejecutivos?id=eq.${ya[0].id}`, 'PATCH', row);
+        else await sb('ejecutivos', 'POST', row);
+        return res.status(200).json({ ok: true });
+      }
+
       // — Lista de espera / interesados de LABS (para el reporte) —
       case 'labs_interesados': {
         const data = await sb('labs_interesados?select=email,fuente,created_at&order=created_at.desc');

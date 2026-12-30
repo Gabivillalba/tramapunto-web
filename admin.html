@@ -405,6 +405,7 @@ h1,h2{letter-spacing:-.01em}
       <button class="tab" id="tabConfig" onclick="switchTab('config')"><span class="asb-ico">💲</span><span class="asb-label">Precios</span></button>
       <button class="tab" id="tabLanding" onclick="switchTab('landing');loadLanding()"><span class="asb-ico">🖼️</span><span class="asb-label">Landing</span></button>
       <button class="tab" id="tabInteresados" onclick="switchTab('interesados')"><span class="asb-ico">🧵</span><span class="asb-label">Lista de espera</span></button>
+      <button class="tab" id="tabEjecutivos" onclick="switchTab('ejecutivos')"><span class="asb-ico">🗂️</span><span class="asb-label">Ejecutivos</span></button>
     </div>
     <div class="asb-tools">
       <button class="btn-sm" id="taRefresh" onclick="loadAll()"><span class="asb-ico">↻</span><span class="asb-label">Actualizar</span></button>
@@ -761,6 +762,21 @@ h1,h2{letter-spacing:-.01em}
     </div>
   </div>
 
+  <!-- ══ VISTA EJECUTIVOS (módulo de campañas) ══ -->
+  <div class="tab-view" id="viewEjecutivos">
+    <div style="padding:1.5rem;max-width:860px">
+      <div style="font-size:1.1rem;font-weight:900;color:var(--white);margin-bottom:.35rem">Ejecutivos de cuentas</div>
+      <div style="font-size:.8rem;color:var(--muted2);margin-bottom:1rem;line-height:1.5">Quien esté acá activo ve el panel de campañas en <strong>/ejecutivo</strong>: crea campañas, suma a su equipo y a la marca, y sigue todo del brief a las piezas. Tiene que entrar con una cuenta de TRAMA. con este mismo mail.</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+        <input id="ejEmail" type="email" placeholder="mail" style="flex:1 1 220px;padding:.6rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px">
+        <input id="ejNombre" placeholder="nombre" style="flex:1 1 160px;padding:.6rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px">
+        <input id="ejAgencia" placeholder="agencia (opcional)" style="flex:1 1 160px;padding:.6rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px">
+        <button class="btn-sm" onclick="altaEjecutivo(this)">+ Activar</button>
+      </div>
+      <div id="ejecutivosList" style="font-size:.85rem;color:var(--muted)">Cargando…</div>
+    </div>
+  </div>
+
   <div class="tab-view" id="viewResenas">
     <div style="padding:1.5rem;max-width:760px">
       <div style="font-size:1rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem">Moderación de reseñas</div>
@@ -1112,6 +1128,43 @@ function descargarCSV(nombre, csv){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+// ── Ejecutivos de cuentas (módulo de campañas) ──
+let EJECUTIVOS=[];
+async function loadEjecutivos(){
+  const el=document.getElementById('ejecutivosList'); if(!el) return;
+  el.innerHTML='Cargando…';
+  try{
+    const {data}=await adminCall('ej_list');
+    EJECUTIVOS=data||[];
+    if(!EJECUTIVOS.length){ el.innerHTML='<div class="empty">Todavía no hay ejecutivos activados.</div>'; return; }
+    el.innerHTML='<table style="width:100%;border-collapse:collapse">'
+      +'<tr style="text-align:left;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em"><th style="padding:.5rem 0">Mail</th><th>Nombre</th><th>Campañas</th><th>Estado</th><th></th></tr>'
+      +EJECUTIVOS.map((x,i)=>`<tr style="border-top:1px solid #1a1a1a;font-size:.82rem"><td style="padding:.5rem 0;color:var(--white)">${escR(x.email)}</td><td style="color:var(--muted2)">${escR(x.nombre||'')}${x.agencia?' · '+escR(x.agencia):''}</td><td style="color:var(--muted2)">${Number(x.campanias)||0}</td><td style="color:${x.activo?'var(--green)':'var(--muted)'}">${x.activo?'Activo':'Pausado'}</td><td style="text-align:right"><button class="btn-sm" onclick="toggleEjecutivo(${i},this)">${x.activo?'Pausar':'Activar'}</button></td></tr>`).join('')
+      +'</table>';
+  }catch(e){
+    el.innerHTML=/does not exist|PGRST205|404/i.test(e.message)
+      ? '<span style="color:var(--muted2)">El módulo de campañas todavía no está activado en la base.</span>'
+      : '<span style="color:#f87171">Error: '+escR(e.message)+'</span>';
+  }
+}
+async function altaEjecutivo(btn){
+  const email=document.getElementById('ejEmail').value.trim();
+  if(!email){ showToast('Poné el mail','err'); return; }
+  btn.disabled=true;
+  try{
+    await adminCall('ej_set',{email,nombre:document.getElementById('ejNombre').value.trim(),agencia:document.getElementById('ejAgencia').value.trim(),activo:true});
+    ['ejEmail','ejNombre','ejAgencia'].forEach(id=>document.getElementById(id).value='');
+    showToast('Ejecutivo activado'); loadEjecutivos();
+  }catch(e){ showToast(e.message,'err'); }
+  btn.disabled=false;
+}
+async function toggleEjecutivo(i,btn){
+  const x=EJECUTIVOS[i]; if(!x) return;
+  btn.disabled=true;
+  try{ await adminCall('ej_set',{email:x.email,activo:!x.activo}); loadEjecutivos(); }
+  catch(e){ showToast(e.message,'err'); btn.disabled=false; }
+}
+
 // ── Lista de espera de LABS (interesados) ──
 let INTERESADOS=[];
 async function loadInteresados(){
@@ -1285,7 +1338,7 @@ function toggleAdminCollapse(){
 function switchTab(t){
   currentTab = t;
   document.body.classList.remove('amenu');
-  ['dashboard','creators','marcas','campanias','config','comunicacion','resenas','landing','interesados'].forEach(k=>{
+  ['dashboard','creators','marcas','campanias','config','comunicacion','resenas','landing','interesados','ejecutivos'].forEach(k=>{
     const tabEl=document.getElementById('tab'+k.charAt(0).toUpperCase()+k.slice(1));
     const viewEl=document.getElementById('view'+k.charAt(0).toUpperCase()+k.slice(1));
     if(tabEl) tabEl.classList.toggle('on', t===k);
@@ -1298,6 +1351,7 @@ function switchTab(t){
   if(t==='resenas') loadResenas();
   if(t==='marcas') loadMarcas();
   if(t==='interesados') loadInteresados();
+  if(t==='ejecutivos') loadEjecutivos();
 }
 
 // ══════════ DASHBOARD (MÉTRICAS) ══════════

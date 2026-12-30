@@ -215,7 +215,7 @@ function vTop(){
     </select></div>`:'';
   const who=S.init?(S.init.ejecutivo?esc(S.init.ejecutivo.nombre):esc(S.init.email)):'';
   return demoBar+`<header class="top"><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><a class="logo" href="/">TRAMA.</a><span class="sub">Panel de campañas</span></div>
-  <div class="top-r"><span>${who}</span>${DEMO?'':'<button class="btn sm" data-a="salir">Salir</button>'}</div></header>`;
+  <div class="top-r"><span>${who}</span>${DEMO?'':'<a class="btn sm" href="/perfil.html">Mi perfil</a><button class="btn sm" data-a="salir">Salir</button>'}</div></header>`;
 }
 
 function vLogin(){

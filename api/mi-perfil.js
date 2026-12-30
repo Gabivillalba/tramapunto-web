@@ -464,15 +464,25 @@ export default async function handler(req, res) {
     // Si el mismo email tiene perfil en la otra tabla, avisamos para el switch de modo.
     const otro = (pick === 'creator' && hasM) ? 'marca' : (pick === 'marca' && hasC) ? 'creator' : null;
 
+    // ¿Tiene panel de campañas? (ejecutivo activo o sumado a alguna campaña). No frena el perfil.
+    let panel = false;
+    try {
+      const [ej, mb] = await Promise.all([
+        sbGet(`ejecutivos?email=eq.${enc}&activo=is.true&select=id&limit=1`),
+        sbGet(`ej_miembros?email=eq.${enc}&select=id&limit=1`),
+      ]);
+      panel = !!((ej && ej[0]) || (mb && mb[0]));
+    } catch (_) { panel = false; }
+
     if (pick === 'creator') {
       const prof = cre[0];
       // Nunca mandar los tokens de MercadoPago al navegador (solo si está conectado)
       delete prof.mp_access_token;
       delete prof.mp_refresh_token;
       delete prof.mp_oauth_state;
-      return res.status(200).json({ type: 'creator', profile: prof, otro });
+      return res.status(200).json({ type: 'creator', profile: prof, otro, panel_campanias: panel });
     }
-    if (pick === 'marca') return res.status(200).json({ type: 'marca', profile: mar[0], otro });
+    if (pick === 'marca') return res.status(200).json({ type: 'marca', profile: mar[0], otro, panel_campanias: panel });
 
     return res.status(200).json({ type: null });
   } catch (err) {

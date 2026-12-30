@@ -1129,6 +1129,34 @@ function descargarCSV(nombre, csv){
 }
 
 // ── Ejecutivos de cuentas (módulo de campañas) ──
+// Emails de ejecutivos activos, para marcar a los creadores que también llevan campañas.
+let EJ_SET=new Set();
+async function cargarEjSet(){
+  try{ const {data}=await adminCall('ej_list'); EJ_SET=new Set((data||[]).filter(x=>x.activo).map(x=>String(x.email||'').toLowerCase())); }
+  catch(_){ EJ_SET=new Set(); }
+}
+function esEjCreator(c){ return !!(c&&c.email&&EJ_SET.has(String(c.email).toLowerCase())); }
+function ejSecHtml(c){
+  const on=esEjCreator(c);
+  return `<div class="det-stitle">Ejecutivo de cuentas</div>
+    <p style="font-size:.72rem;color:var(--muted);line-height:1.5;margin-bottom:.6rem">${on
+      ?'Además de su perfil de creador, puede crear y llevar campañas desde el <strong>Panel de campañas</strong> (/ejecutivo). Entra con la misma cuenta y ve los dos.'
+      :'Activalo si esta persona también va a llevar campañas como ejecutivo de cuentas. Mantiene su perfil de creador y suma el Panel de campañas con la misma cuenta.'}</p>
+    <button class="btn-sm" onclick="toggleEjCreator('${c.id}',this)">${on?'Quitar el panel de ejecutivo':'Activar como ejecutivo de cuentas'}</button>`;
+}
+async function toggleEjCreator(id,btn){
+  const c=(allCreators||[]).find(x=>x.id===id); if(!c||!c.email){ showToast('Este perfil no tiene mail','err'); return; }
+  const on=esEjCreator(c);
+  btn.disabled=true;
+  try{
+    await adminCall('ej_set',{email:c.email,nombre:((c.nombre||'')+' '+(c.apellido||'')).trim(),activo:!on});
+    await cargarEjSet();
+    const sec=document.getElementById('ejSec'); if(sec) sec.innerHTML=ejSecHtml(c);
+    renderCards();
+    showToast(on?'Panel de ejecutivo quitado':'Activado como ejecutivo de cuentas');
+  }catch(e){ showToast(e.message,'err'); btn.disabled=false; }
+}
+
 let EJECUTIVOS=[];
 async function loadEjecutivos(){
   const el=document.getElementById('ejecutivosList'); if(!el) return;
@@ -1154,14 +1182,14 @@ async function altaEjecutivo(btn){
   try{
     await adminCall('ej_set',{email,nombre:document.getElementById('ejNombre').value.trim(),agencia:document.getElementById('ejAgencia').value.trim(),activo:true});
     ['ejEmail','ejNombre','ejAgencia'].forEach(id=>document.getElementById(id).value='');
-    showToast('Ejecutivo activado'); loadEjecutivos();
+    showToast('Ejecutivo activado'); loadEjecutivos(); cargarEjSet().then(()=>renderCards());
   }catch(e){ showToast(e.message,'err'); }
   btn.disabled=false;
 }
 async function toggleEjecutivo(i,btn){
   const x=EJECUTIVOS[i]; if(!x) return;
   btn.disabled=true;
-  try{ await adminCall('ej_set',{email:x.email,activo:!x.activo}); loadEjecutivos(); }
+  try{ await adminCall('ej_set',{email:x.email,activo:!x.activo}); loadEjecutivos(); cargarEjSet().then(()=>renderCards()); }
   catch(e){ showToast(e.message,'err'); btn.disabled=false; }
 }
 
@@ -1918,6 +1946,7 @@ async function loadAll(){
   try{
     const resp=await adminCall('list_creators');
     allCreators=resp.data;
+    await cargarEjSet();
     updateStats();
     renderCards();
     document.getElementById('badgeCreators').textContent=allCreators.length;
@@ -2018,7 +2047,7 @@ function renderCards(){
         <div class="ac-top">
           <div class="ac-av" style="background:${bg};border:2px solid ${col}66;color:${col}" onclick="openModal('${c.id}')">${avHtml}</div>
           <div class="ac-id" onclick="openModal('${c.id}')">
-            <div class="ac-name">${c.nombre||''} ${c.apellido||''}<span class="ac-st ${c.status}">${c.status}</span>${leak.length?`<span class="ac-warn" title="${leak.join(' · ')}">⚠️ contacto</span>`:''}</div>
+            <div class="ac-name">${c.nombre||''} ${c.apellido||''}<span class="ac-st ${c.status}">${c.status}</span>${esEjCreator(c)?'<span class="ac-st aprobado" title="También lleva campañas como ejecutivo de cuentas">ejecutivo</span>':''}${leak.length?`<span class="ac-warn" title="${leak.join(' · ')}">⚠️ contacto</span>`:''}</div>
             <div class="ac-sub">${(c.niches||[]).join(' · ')||'—'}${c.ciudad?' · '+c.ciudad:''}</div>
           </div>
           <details class="ac-menu">
@@ -2228,6 +2257,10 @@ function openModal(id){
       </div>
       <button class="btn-sm" onclick="sendResetCreator('${c.email}')">✉ Enviar email de reseteo</button>
     </div>`);
+
+  // Ejecutivo de cuentas: el mismo creador puede llevar campañas desde /ejecutivo.
+  document.getElementById('modalContent').insertAdjacentHTML('beforeend', `
+    <div class="det-section" id="ejSec">${ejSecHtml(c)}</div>`);
 
   document.getElementById('notaInput').value=c.admin_nota||'';
   document.getElementById('modalActions').innerHTML=`

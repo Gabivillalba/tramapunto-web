@@ -386,6 +386,7 @@ h1,h2{letter-spacing:-.01em}
   <a class="logo" href="/">TRAMA.</a>
   <div class="nav-r">
     <a class="nav-back" id="navCampanas" href="/oportunidades.html" style="display:none">📋 Campañas</a>
+    <a class="nav-back" id="navEjec" href="/ejecutivo" style="display:none">🗂️ Panel de campañas</a>
     <a class="nav-back" href="/app.html#bolsa">🔍 Bolsa</a>
     <a class="nav-back nav-inicio" href="/">← Inicio</a>
     <button class="btn-logout" id="btnLogout" style="display:none" onclick="doLogout()">Cerrar sesión</button>
@@ -538,6 +539,7 @@ let currentUser = null;
 let userProfile = null;
 let userType    = null;
 let userOtro    = null;
+let userPanelCamp=false;
 let regTipo     = 'creator';
 let ligaData    = null;
 
@@ -787,12 +789,12 @@ async function loadProfile(token, knownType){
     if(r.ok) data=await r.json();
   }catch(_){}
   if(data && data.type==='creator'){
-    userProfile=data.profile; userType='creator'; userOtro=data.otro||null;
+    userProfile=data.profile; userType='creator'; userOtro=data.otro||null; userPanelCamp=!!data.panel_campanias;
     localStorage.setItem('trama_creator', JSON.stringify({nombre:userProfile.nombre, email}));
     showDash(); return;
   }
   if(data && data.type==='marca'){
-    userProfile=data.profile; userType='marca'; userOtro=data.otro||null;
+    userProfile=data.profile; userType='marca'; userOtro=data.otro||null; userPanelCamp=!!data.panel_campanias;
     localStorage.setItem('trama_marca', JSON.stringify({nombre:userProfile.nombre, email}));
     showDash(); return;
   }
@@ -867,6 +869,10 @@ function showDash(){
     navCamp.href = userType==='marca' ? '/campanas.html' : '/oportunidades.html';
     navCamp.style.display='inline-block';
   }
+
+  // Panel de campañas: si lo activaron como ejecutivo de cuentas o lo sumaron a una campaña.
+  const navEj = document.getElementById('navEjec');
+  if(navEj) navEj.style.display = userPanelCamp ? 'inline-block' : 'none';
 
   const p = userProfile;
   const av = document.getElementById('dashAv');

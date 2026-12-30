@@ -265,7 +265,7 @@ function nuevaInicial(){
 }
 function vNueva(){
   const N=S.nueva;
-  const bases=Object.entries(BASES).map(([k,b])=>`<button class="opt${N.base===k?' on':''}" data-a="base" data-k="${k}" aria-pressed="${N.base===k}"><b>${esc(b.nombre)}</b><span>${esc({ugc:'Creadores de TRAMA. graban; vos revisás y entregás.',lanzamiento:'Key visual, piezas, pauta y reporte.',always:'Entregas todos los meses con la misma marca.',canje:'Producto a cambio de contenido, sin honorarios.',c360:'Todos los frentes prendidos: medios, prensa, eventos, punto de venta, web y CRM. Apagás lo que no va.'}[k])}</span></button>`).join('');
+  const bases=Object.entries(BASES).map(([k,b])=>`<button class="opt${N.base===k?' on':''}" data-a="base" data-k="${k}" aria-pressed="${N.base===k}"><b>${esc(b.nombre)}</b><span>${esc({ugc:'Creadores de TRAMA. graban; vos revisás y entregás.',lanzamiento:'Key visual, piezas, pauta y reporte.',always:'Entregas todos los meses con la misma marca.',canje:'Producto a cambio de contenido, sin honorarios.',c360:'Arranca con lo básico y sumás los frentes que necesite: medios, prensa, eventos, punto de venta, web, CRM y más.'}[k])}</span></button>`).join('');
   const opt=([k,m])=>{const on=m.fijo||N.mods.has(k);return `<label class="opt${on?' on':''}" style="flex-direction:row;gap:12px;align-items:flex-start;cursor:${m.fijo?'default':'pointer'}"><input type="checkbox" data-a="mod" data-k="${k}" ${on?'checked':''} ${m.fijo?'disabled':''} style="width:20px;height:20px;accent-color:#C8FF1A;flex:none;margin-top:2px"><span><b>${esc(m.nombre)}</b>${m.fijo?' <span class="muted" style="font-size:12px">siempre</span>':''}</span></label>`};
   const mods=gruposMod().map(([g,ms])=>`<div style="width:100%"><div class="lbl" style="margin:6px 0 8px">${esc(g)}</div><div class="opts">${ms.map(opt).join('')}</div></div>`).join('')+`<div style="width:100%;display:flex;gap:8px;margin-top:4px"><button type="button" class="btn sm" data-a="modTodos">Prender todos</button><button type="button" class="btn sm" data-a="modNinguno">Apagar todos</button></div>`;
   const clis=S.init.clientes.map(c=>`<option value="${esc(c.id)}"${N.cliente===c.id?' selected':''}>${esc(c.nombre)}</option>`).join('');
@@ -289,7 +289,7 @@ function vNueva(){
         <label class="check"><input type="checkbox" data-f="n" data-k="marca" ${N.marca?'checked':''}><span>La marca entra con su usuario para aprobar el brief y las piezas</span></label>
         <label class="check"><input type="checkbox" data-f="n" data-k="kv" ${N.kv?'checked':''}><span>La campaña arranca con un key visual y las piezas salen de él</span></label>
       </div></section>
-    <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">3</span> · Módulos</h2><p class="note" style="margin:0 0 12px">La base ya prende los que suele usar.</p><div style="display:flex;flex-direction:column;gap:6px">${mods}</div></section>
+    <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">3</span> · Módulos</h2><p class="note" style="margin:0 0 12px">La base ya prende los que suele usar. Prendé los que necesites: después de crearla también podés sumar o sacar módulos.</p><div style="display:flex;flex-direction:column;gap:6px">${mods}</div></section>
     <section><h2 style="font-size:18px;margin-bottom:4px"><span style="color:var(--green)">4</span> · Tu equipo y creadores</h2><p class="note" style="margin:0 0 12px">Les llega un mail para entrar. Ven solo esta campaña y no ven el presupuesto. Podés dejarlo vacío y sumarlos después.</p>
       <div style="display:flex;flex-direction:column;gap:12px">${eq}</div>
       <button type="button" class="btn sm" data-a="eqMas" style="margin-top:12px">+ Sumar otra persona</button></section>
@@ -452,6 +452,7 @@ function tCom(D){
 
 const ITEMS={
   investigacion:{titulo:'Investigación e insights',cols:[['insight','Insight o hallazgo'],['fuente','Fuente'],['estado','Estado']]},
+  canales:{titulo:'Comunicación por canal',cols:[['canal','Canal (Instagram, TikTok, vía pública, PDV…)'],['mensaje','Mensaje para ese canal'],['formatos','Formatos'],['piezas','Piezas'],['fecha','Salida','date'],['estado','Estado']]},
   produccion:{titulo:'Producción',cols:[['tarea','Tarea (rodaje, fotos, casting…)'],['responsable','Responsable'],['fecha','Fecha','date'],['estado','Estado']]},
   influencers:{titulo:'Influencers y creadores',cols:[['perfil','Perfil'],['red','Red'],['entregables','Entregables'],['fee','Fee','num'],['estado','Estado']]},
   presupuesto:{titulo:'Partidas',cols:[['partida','Partida'],['tipo','Tipo'],['monto','Monto','num'],['estado','Estado']]},
@@ -460,7 +461,7 @@ const ITEMS={
   calendario:{titulo:'Calendario de publicación',cols:[['pieza','Pieza'],['red','Red'],['fecha','Fecha','date'],['estado','Estado']]},
   prensa:{titulo:'Prensa y PR',cols:[['accion','Acción (gacetilla, nota, envío…)'],['medio','Medio o periodista'],['fecha','Fecha','date'],['estado','Estado'],['resultado','Resultado']]},
   eventos:{titulo:'Eventos y activaciones',cols:[['accion','Acción'],['lugar','Lugar'],['fecha','Fecha','date'],['responsable','Responsable'],['estado','Estado']]},
-  pdv:{titulo:'Punto de venta',cols:[['material','Material (exhibidor, cartel…)'],['local','Local o cadena'],['cantidad','Cantidad'],['fecha','Fecha','date'],['estado','Estado']]},
+  pdv:{titulo:'Paquete de punto de venta',cols:[['pieza','Pieza (afiche, exhibidor, cenefa, stopper…)'],['medida','Medida'],['cantidad','Cantidad'],['locales','Locales o cadenas'],['entrega','Entrega','date'],['estado','Estado']]},
   logistica:{titulo:'Envíos y canjes',cols:[['destinatario','A quién'],['producto','Qué'],['fecha','Fecha','date'],['estado','Estado']]},
   web:{titulo:'Web y landing',cols:[['entregable','Entregable'],['link','Link'],['fecha','Fecha','date'],['estado','Estado']]},
   crm:{titulo:'Email y CRM',cols:[['envio','Envío'],['segmento','Segmento'],['fecha','Fecha','date'],['estado','Estado'],['resultado','Resultado']]},

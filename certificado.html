@@ -193,7 +193,7 @@ h1,h2{letter-spacing:-.01em}
   document.getElementById('c-date').textContent   = data.fecha;
   document.getElementById('c-code').textContent   = data.codigo;
 
-  // Verificación real contra la base (vista pública certificados_verificacion).
+  // Verificación real contra la base (función verificar_certificado: un código a la vez).
   const SB_URL='https://qoyekzqvjszeexdebrls.supabase.co';
   const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWVrenF2anN6ZWV4ZGVicmxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2Mjg5MTcsImV4cCI6MjExMDIwNDkxN30.sJDk9mJ-yWXwRv-OAFllZcn_Qc0DpL97jrK6Td9isbw';
   function pintar(d){
@@ -202,7 +202,7 @@ h1,h2{letter-spacing:-.01em}
     if(d.emitido_at){ try{ document.getElementById('c-date').textContent=new Date(d.emitido_at).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'}); }catch(_){} }
   }
   if(q.get('codigo')){
-    fetch(SB_URL+'/rest/v1/certificados_verificacion?codigo=eq.'+encodeURIComponent(data.codigo)+'&select=*&limit=1',{headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON}})
+    fetch(SB_URL+'/rest/v1/rpc/verificar_certificado',{method:'POST',headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Content-Type':'application/json'},body:JSON.stringify({p_codigo:data.codigo})})
       .then(r=>r.ok?r.json():[]).then(rows=>{ if(rows&&rows[0]) pintar(rows[0]); }).catch(()=>{});
   }
 
@@ -227,7 +227,7 @@ h1,h2{letter-spacing:-.01em}
     if(!val){return false;}
     st.className='status'; st.style.display='inline-flex'; st.textContent='Verificando…';
     try{
-      const r=await fetch(SB_URL+'/rest/v1/certificados_verificacion?codigo=eq.'+encodeURIComponent(val)+'&select=*&limit=1',{headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON}});
+      const r=await fetch(SB_URL+'/rest/v1/rpc/verificar_certificado',{method:'POST',headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Content-Type':'application/json'},body:JSON.stringify({p_codigo:val})});
       const rows=r.ok?await r.json():[];
       if(rows&&rows[0]){ st.className='status ok'; st.innerHTML='✓ Certificado válido — '+rows[0].curso+' · '+(rows[0].nombre_mostrado||''); }
       else { st.className='status bad'; st.innerHTML='✕ No encontramos un certificado con ese código.'; }

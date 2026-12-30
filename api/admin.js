@@ -1134,6 +1134,40 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      // — Accesos a LABS dados a mano (cortesía): listar, dar y quitar —
+      // Se guardan en `suscripciones` con procesador 'admin' y plan 'cortesia'.
+      // Nunca se toca una suscripción paga (MercadoPago, Gumroad, etc.).
+      case 'labs_accesos': {
+        const data = await sb('suscripciones?select=email,plan,estado,procesador,vigencia_hasta,created_at,updated_at&order=updated_at.desc.nullslast');
+        return res.status(200).json({ ok: true, data: data || [] });
+      }
+      case 'labs_acceso_set': {
+        const email = String(payload.email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Mail no válido' });
+        const activo = payload.activo !== false;
+        let hasta = null;
+        if (payload.vigencia_hasta) {
+          const d = new Date(String(payload.vigencia_hasta) + (String(payload.vigencia_hasta).length === 10 ? 'T23:59:59-03:00' : ''));
+          if (isNaN(d.getTime())) return res.status(400).json({ error: 'Fecha no válida' });
+          hasta = d.toISOString();
+        }
+        const ya = (await sb(`suscripciones?email=eq.${encodeURIComponent(email)}&select=email,estado,procesador`)) || [];
+        const fila = ya[0];
+        const esPaga = fila && fila.procesador && fila.procesador !== 'admin';
+        const ahora = new Date().toISOString();
+        if (activo) {
+          if (esPaga && fila.estado === 'activa') return res.status(409).json({ error: 'Esa persona ya tiene una suscripción paga activa.' });
+          const row = { estado: 'activa', plan: 'cortesia', procesador: 'admin', vigencia_hasta: hasta, updated_at: ahora };
+          if (fila) await sb(`suscripciones?email=eq.${encodeURIComponent(email)}`, 'PATCH', row);
+          else await sb('suscripciones', 'POST', { email, ...row });
+        } else {
+          if (!fila) return res.status(404).json({ error: 'Esa persona no tiene acceso.' });
+          if (esPaga) return res.status(409).json({ error: 'Es una suscripción paga: se cancela desde el medio de pago, no desde acá.' });
+          await sb(`suscripciones?email=eq.${encodeURIComponent(email)}`, 'PATCH', { estado: 'cancelada', updated_at: ahora });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
       // — Lista de espera / interesados de LABS (para el reporte) —
       case 'labs_interesados': {
         const data = await sb('labs_interesados?select=email,fuente,created_at&order=created_at.desc');

@@ -406,6 +406,7 @@ h1,h2{letter-spacing:-.01em}
       <button class="tab" id="tabLanding" onclick="switchTab('landing');loadLanding()"><span class="asb-ico">🖼️</span><span class="asb-label">Landing</span></button>
       <button class="tab" id="tabInteresados" onclick="switchTab('interesados')"><span class="asb-ico">🧵</span><span class="asb-label">Lista de espera</span></button>
       <button class="tab" id="tabEjecutivos" onclick="switchTab('ejecutivos')"><span class="asb-ico">🗂️</span><span class="asb-label">Ejecutivos</span></button>
+      <button class="tab" id="tabAccesoslabs" onclick="switchTab('accesoslabs')"><span class="asb-ico">🎓</span><span class="asb-label">Accesos LABS</span></button>
     </div>
     <div class="asb-tools">
       <button class="btn-sm" id="taRefresh" onclick="loadAll()"><span class="asb-ico">↻</span><span class="asb-label">Actualizar</span></button>
@@ -774,6 +775,20 @@ h1,h2{letter-spacing:-.01em}
         <button class="btn-sm" onclick="altaEjecutivo(this)">+ Activar</button>
       </div>
       <div id="ejecutivosList" style="font-size:.85rem;color:var(--muted)">Cargando…</div>
+    </div>
+  </div>
+
+  <!-- ══ VISTA ACCESOS LABS (cortesía) ══ -->
+  <div class="tab-view" id="viewAccesoslabs">
+    <div style="padding:1.5rem;max-width:860px">
+      <div style="font-size:1.1rem;font-weight:900;color:var(--white);margin-bottom:.35rem">Accesos a TRAMA. LABS</div>
+      <div style="font-size:.8rem;color:var(--muted2);margin-bottom:1rem;line-height:1.5">Dale acceso completo a LABS a quien quieras, sin pagar y aunque las ventas estén cerradas. Tiene que entrar con una cuenta de TRAMA. con este mismo mail. Si dejás la fecha vacía, el acceso no vence. Las suscripciones pagas aparecen acá pero no se pueden quitar desde esta pantalla.</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center">
+        <input id="laEmail" type="email" placeholder="mail" style="flex:1 1 240px;padding:.6rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px">
+        <label style="font-size:.75rem;color:var(--muted2)">Hasta <input id="laHasta" type="date" style="padding:.55rem;background:#111;border:1px solid #2a2a2a;color:var(--white);border-radius:3px"></label>
+        <button class="btn-sm" onclick="darAccesoLabs(this)">+ Dar acceso</button>
+      </div>
+      <div id="accesosLabsList" style="font-size:.85rem;color:var(--muted)">Cargando…</div>
     </div>
   </div>
 
@@ -1193,6 +1208,47 @@ async function toggleEjecutivo(i,btn){
   catch(e){ showToast(e.message,'err'); btn.disabled=false; }
 }
 
+// ── Accesos a LABS dados a mano (cortesía) ──
+let ACCESOS_LABS=[];
+async function loadAccesosLabs(){
+  const el=document.getElementById('accesosLabsList'); if(!el) return;
+  el.innerHTML='Cargando…';
+  try{
+    const {data}=await adminCall('labs_accesos');
+    ACCESOS_LABS=data||[];
+    if(!ACCESOS_LABS.length){ el.innerHTML='<div class="empty">Todavía nadie tiene acceso a LABS.</div>'; return; }
+    const fecha=v=>v?new Date(v).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}):'Sin vencimiento';
+    el.innerHTML='<table style="width:100%;border-collapse:collapse">'
+      +'<tr style="text-align:left;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em"><th style="padding:.5rem 0">Mail</th><th>Tipo</th><th>Hasta</th><th>Estado</th><th></th></tr>'
+      +ACCESOS_LABS.map((x,i)=>{
+        const cortesia=x.procesador==='admin';
+        const on=x.estado==='activa' && (!x.vigencia_hasta || new Date(x.vigencia_hasta)>new Date());
+        const btn=cortesia?`<button class="btn-sm" onclick="toggleAccesoLabs(${i},this)">${on?'Quitar acceso':'Volver a dar'}</button>`:'';
+        return `<tr style="border-top:1px solid #1a1a1a;font-size:.82rem"><td style="padding:.5rem 0;color:var(--white)">${escR(x.email)}</td><td style="color:var(--muted2)">${cortesia?'Acceso dado a mano':'Pago ('+escR(x.procesador||'')+')'}</td><td style="color:var(--muted2)">${fecha(x.vigencia_hasta)}</td><td style="color:${on?'var(--green)':'var(--muted)'}">${on?'Activo':(x.estado==='activa'?'Vencido':'Sin acceso')}</td><td style="text-align:right">${btn}</td></tr>`;
+      }).join('')
+      +'</table>';
+  }catch(e){ el.innerHTML='<span style="color:#f87171">Error: '+escR(e.message)+'</span>'; }
+}
+async function darAccesoLabs(btn){
+  const email=document.getElementById('laEmail').value.trim();
+  if(!email){ showToast('Poné el mail','err'); return; }
+  btn.disabled=true;
+  try{
+    await adminCall('labs_acceso_set',{email,activo:true,vigencia_hasta:document.getElementById('laHasta').value||null});
+    document.getElementById('laEmail').value=''; document.getElementById('laHasta').value='';
+    showToast('Acceso a LABS dado'); loadAccesosLabs();
+  }catch(e){ showToast(e.message,'err'); }
+  btn.disabled=false;
+}
+async function toggleAccesoLabs(i,btn){
+  const x=ACCESOS_LABS[i]; if(!x) return;
+  const on=x.estado==='activa' && (!x.vigencia_hasta || new Date(x.vigencia_hasta)>new Date());
+  if(on && !confirm('¿Quitarle el acceso a LABS a '+x.email+'?')) return;
+  btn.disabled=true;
+  try{ await adminCall('labs_acceso_set',{email:x.email,activo:!on}); showToast(on?'Acceso quitado':'Acceso dado'); loadAccesosLabs(); }
+  catch(e){ showToast(e.message,'err'); btn.disabled=false; }
+}
+
 // ── Lista de espera de LABS (interesados) ──
 let INTERESADOS=[];
 async function loadInteresados(){
@@ -1366,7 +1422,7 @@ function toggleAdminCollapse(){
 function switchTab(t){
   currentTab = t;
   document.body.classList.remove('amenu');
-  ['dashboard','creators','marcas','campanias','config','comunicacion','resenas','landing','interesados','ejecutivos'].forEach(k=>{
+  ['dashboard','creators','marcas','campanias','config','comunicacion','resenas','landing','interesados','ejecutivos','accesoslabs'].forEach(k=>{
     const tabEl=document.getElementById('tab'+k.charAt(0).toUpperCase()+k.slice(1));
     const viewEl=document.getElementById('view'+k.charAt(0).toUpperCase()+k.slice(1));
     if(tabEl) tabEl.classList.toggle('on', t===k);
@@ -1380,6 +1436,7 @@ function switchTab(t){
   if(t==='marcas') loadMarcas();
   if(t==='interesados') loadInteresados();
   if(t==='ejecutivos') loadEjecutivos();
+  if(t==='accesoslabs') loadAccesosLabs();
 }
 
 // ══════════ DASHBOARD (MÉTRICAS) ══════════

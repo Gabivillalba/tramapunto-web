@@ -270,7 +270,27 @@ h1,h2{letter-spacing:-.01em}
   const mmss=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';
   const CHECK='<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>';
   function wm(id){ const el=document.getElementById('wm'); if(!el) return; const marks=[id,'Propiedad de TRAMA.']; el.innerHTML=Array.from({length:60}).map((_,i)=>'<span>'+esc(marks[i%2])+'</span>').join(''); }
-  async function api(body){ const r=await fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)}); return {status:r.status, data: await r.json().catch(()=>({}))}; }
+  // Sesión: si el token venció (401), se renueva con el refresh token y se reintenta una vez.
+  const SB_URL='https://qoyekzqvjszeexdebrls.supabase.co';
+  const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWVrenF2anN6ZWV4ZGVicmxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2Mjg5MTcsImV4cCI6MjExMDIwNDkxN30.sJDk9mJ-yWXwRv-OAFllZcn_Qc0DpL97jrK6Td9isbw';
+  let tok=token;
+  async function renovar(){
+    let rt=null; try{ rt=localStorage.getItem('sb_refresh'); }catch(e){}
+    if(!rt) return null;
+    try{
+      const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':SB_ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})});
+      if(!r.ok) return null; const j=await r.json();
+      if(j.access_token){ localStorage.setItem('sb_token',j.access_token); if(j.refresh_token) localStorage.setItem('sb_refresh',j.refresh_token); return j.access_token; }
+    }catch(e){}
+    return null;
+  }
+  const aLogin=()=>{ location.href='/perfil.html?next='+encodeURIComponent(location.pathname+location.search); };
+  async function api(body){
+    const go=t=>fetch('/api/mi-perfil',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify(body)});
+    let r=await go(tok);
+    if(r.status===401){ const n=await renovar(); if(n){ tok=n; r=await go(tok); } }
+    return {status:r.status, data: await r.json().catch(()=>({}))};
+  }
   // Texto plano → párrafos; las líneas que empiezan con "- " o "• " son viñetas.
   function texto(t){
     return String(t||'').trim().split(/\n\s*\n/).map(bl=>{
@@ -301,8 +321,12 @@ h1,h2{letter-spacing:-.01em}
 
   (async()=>{
     const {status, data}=await api(leccionId?{labs:'leccion', leccion_id:leccionId}:{labs:'leccion', curso_slug:cursoSlug});
+    if(status===401){ aLogin(); return; }
     if(status===402 || (data&&data.necesitaSuscripcion)){ location.href='/tramalabs.html#precio'; return; }
-    if(!data||!data.leccion){ location.replace('/tramalabs.html#cursos'); return; }
+    if(!data||!data.leccion){
+      if(main){ main.style.visibility='visible'; main.innerHTML='<h1 class="lt">No pudimos abrir esta lección</h1><p style="color:#8E8E88;margin-top:10px">'+esc((data&&data.error)||'Probá de nuevo en un rato.')+' <a href="/tramalabs.html#cursos" style="color:#C8FF1A">Volver a los cursos</a></p>'; }
+      return;
+    }
     D=data; const L=data.leccion, T=data.temario||[];
     if(!leccionId) history.replaceState(null,'','/leccion.html?id='+encodeURIComponent(L.id));
     document.title=L.titulo+' — TRAMA. LABS';

@@ -69,6 +69,7 @@
     +'#navPerfil,#navUser{display:none!important}'
     +'header.top a[href="/perfil.html"]{display:none!important}';
   if(file==='perfil.html') css+='nav .nav-r{display:none!important}';
+  if(file==='leccion.html') css+='.curri{top:'+(78+H)+'px!important}';
   var st=document.createElement('style'); st.id='tn-css'; st.textContent=css;
   (document.head||document.documentElement).appendChild(st);
 

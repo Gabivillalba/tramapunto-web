@@ -112,6 +112,13 @@
       +'<div class="tn-right">'+right+'</div>';
     document.body.insertBefore(bar, document.body.firstChild);
 
+    // En la Bolsa misma, "Creadores" abre la bolsa sin recargar (el link solo cambia el #).
+    if(file==='app.html'){
+      var lc=bar.querySelector('.tn-links a[href="/app.html#bolsa"]');
+      if(lc) lc.addEventListener('click',function(e){
+        if(typeof window.checkAndShowBolsa==='function'){ e.preventDefault(); try{ history.replaceState(null,'','#bolsa'); window.checkAndShowBolsa(); window.scrollTo(0,0); }catch(_){ location.hash='bolsa'; } }
+      });
+    }
     var acc=bar.querySelector('.tn-acc');
     if(acc){
       var btn=acc.querySelector('.tn-acc-btn');

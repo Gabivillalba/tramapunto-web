@@ -156,7 +156,20 @@
   }
   setTimeout(function(){ document.documentElement.classList.add('tn-ok'); },1500);
 
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
+  // Tipo de cuenta y Gestión de cuentas vienen del servidor: se consultan una vez por sesión del navegador,
+  // así aparecen aunque hayas entrado directo desde una lección o desde LABS (sin pasar por el perfil).
+  function sincronizar(){
+    if(!logged || tnPrev || !tok) return;
+    try{ if(sessionStorage.getItem('tn_sync')==='1' && ls('trama_tipo')) return; }catch(_){}
+    fetch('/api/mi-perfil',{method:'POST',headers:{'Authorization':'Bearer '+tok}}).then(function(r){ return r.ok?r.json():null; }).then(function(d){
+      if(!d || !d.type) return;
+      try{ localStorage.setItem('trama_tipo',d.type); localStorage.setItem('trama_panel_camp',d.panel_campanias?'1':'0'); sessionStorage.setItem('tn_sync','1'); }catch(_){}
+      var bar=document.getElementById('tnBar'); if(!bar) return;
+      bar.innerHTML=barHTML(); wire(bar);
+    }).catch(function(){});
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ mount(); sincronizar(); }); else { mount(); sincronizar(); }
   // Encabezados que la página arma después (por ejemplo, Gestión de cuentas).
   var pend=false;
   try{ new MutationObserver(function(){ if(pend) return; pend=true; setTimeout(function(){ pend=false; mount(); },60); }).observe(document.documentElement,{childList:true,subtree:true}); }catch(_){}

@@ -128,6 +128,26 @@ async function invitarEj({ email, rol, campania, ejecutivo }) {
   }).catch(() => {});
 }
 
+// Aviso corto de Gestión de cuentas: algo quedó esperando a esta persona.
+async function avisarEj({ to, asunto, texto, campania, campania_id }) {
+  if (!process.env.RESEND_API_KEY) return;
+  const site = process.env.SITE_URL || 'https://www.tramapunto.com';
+  const esc = (x) => String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const link = `${site}/ejecutivo#${String(campania_id || '').replace(/[^a-zA-Z0-9-]/g, '')}`;
+  const html = `<div style="font-family:Arial,sans-serif;background:#080808;color:#F4F4EF;padding:32px">`
+    + `<div style="font-weight:900;letter-spacing:.18em;color:#C8FF1A;font-size:18px">TRAMA.</div>`
+    + `<p style="font-size:13px;color:#a3a39c;margin:20px 0 4px">${esc(campania)}</p>`
+    + `<h1 style="font-size:21px;margin:0 0 10px;line-height:1.3">${esc(asunto)}</h1>`
+    + (texto ? `<p style="font-size:15px;line-height:1.5;white-space:pre-line">${esc(texto)}</p>` : '')
+    + `<p style="margin:24px 0"><a href="${link}" style="background:#C8FF1A;color:#080808;padding:12px 18px;text-decoration:none;font-weight:800;border-radius:3px">Abrir la campaña</a></p>`
+    + `<p style="font-size:12px;color:#77776f">Te llega porque participás de esta campaña en TRAMA.</p></div>`;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'TRAMA. <info@tramapunto.com>', reply_to: 'info.tramapunto@gmail.com', to: [to], subject: asunto, html }),
+  }).catch(() => {});
+}
+
 export default async function handler(req, res) {
   const mpOauth = req.query && req.query.mp_oauth;
 
@@ -250,7 +270,7 @@ export default async function handler(req, res) {
   // permisos por rol están en lib/ejecutivo.js; las tablas ej_* no tienen acceso público.
   if (req.body && typeof req.body.ejec === 'string') {
     const db = restDb({ url: SB_URL, key: SB_SERVICE });
-    const r = await handleEjecutivo({ email, op: req.body.ejec, data: req.body.data, db, svc: { invitar: invitarEj } });
+    const r = await handleEjecutivo({ email, op: req.body.ejec, data: req.body.data, db, svc: { invitar: invitarEj, avisar: avisarEj } });
     if (r.status === 500 && /Supabase 404|PGRST205|does not exist/i.test(String(r.body.detalle || ''))) {
       return res.status(503).json({ error: 'El módulo de campañas todavía no está activado en la base.', sinTablas: true });
     }

@@ -8,6 +8,7 @@
     { "source": "/api/mp/webhook", "destination": "/api/mp-webhook" },
     { "source": "/labs", "destination": "/tramalabs.html" },
     { "source": "/ejecutivo", "destination": "/ejecutivo.html" },
-    { "source": "/ganchos", "destination": "/ganchos.html" }
+    { "source": "/ganchos", "destination": "/ganchos.html" },
+    { "source": "/links", "destination": "/links.html" }
   ]
 }

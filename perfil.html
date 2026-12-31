@@ -550,6 +550,15 @@ function saveSession(access, refresh){
   localStorage.setItem('sb_token', access);
   if(refresh) localStorage.setItem('sb_refresh', refresh);
 }
+async function renovarSesion(){
+  let rt=null; try{ rt=localStorage.getItem('sb_refresh'); }catch(_){}
+  if(!rt) return null;
+  try{
+    const {ok, data} = await sbFetch('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:rt});
+    if(ok && data.access_token){ saveSession(data.access_token, data.refresh_token); return data.access_token; }
+  }catch(_){}
+  return null;
+}
 function clearSession(){
   ['sb_token','sb_refresh','trama_creator','trama_marca','trama_tipo','trama_panel_camp'].forEach(k=>localStorage.removeItem(k));
 }
@@ -582,9 +591,14 @@ async function sbPatch(table, filter, body, token){
 // ── INIT ──
 (async function init(){
   try{ setRole(localStorage.getItem('trama_rol_pref')||'creator'); }catch(_){}
-  const token = getToken();
+  let token = getToken();
   if(!token){ showLogin(); if(/crear|registro/i.test(location.hash)){ try{ document.querySelectorAll('.ltab')[1].click(); }catch(_){} } return; }
-  const {ok, data} = await sbFetch('/auth/v1/user','GET',null,token);
+  let {ok, data} = await sbFetch('/auth/v1/user','GET',null,token);
+  // La sesión dura una hora: si venció, se renueva con el refresh antes de pedir el ingreso de nuevo.
+  if(!ok){
+    const nuevo = await renovarSesion();
+    if(nuevo){ token = nuevo; ({ok, data} = await sbFetch('/auth/v1/user','GET',null,token)); }
+  }
   if(!ok){ clearSession(); showLogin(); return; }
   currentUser = data;
   await loadProfile(token);

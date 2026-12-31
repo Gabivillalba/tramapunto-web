@@ -95,6 +95,17 @@ textarea{min-height:84px;resize:vertical}
 .prow-a{display:flex;gap:6px;align-items:center;padding:0 0 8px 10px}
 .mini{width:48px;height:48px;flex:none;border-radius:3px;background:#1b2a28;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:800;color:var(--muted)}
 .mini img{width:100%;height:100%;object-fit:cover}
+.adas{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ada-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border:1px solid #2e2e2e;border-radius:999px;padding:2px 8px;color:var(--white)}
+.adas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.ada{background:var(--g1);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:4px 0}
+.gal-i{aspect-ratio:4/5;background:#1b2a28;border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:800;text-decoration:none}
+.gal-i img{width:100%;height:100%;object-fit:cover}
+.ada-list{display:flex;flex-direction:column;gap:8px}
+.ada-row{display:grid;grid-template-columns:1.4fr .8fr 1fr .8fr 1fr 1fr auto;gap:6px;align-items:center}
+.ada-row input,.ada-row select{min-height:40px;font-size:14px}
+@media (max-width:720px){.ada-row{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid #262626}}
 .pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .piece{background:var(--g1);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
 .thumb{aspect-ratio:4/5;background:#1b2a28;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
@@ -345,10 +356,11 @@ function vCamp(){
   const pend=D.piezas.filter(p=>(esEj&&p.estado==='pendiente')||(rol==='marca'&&p.estado==='revision_marca')).length;
   const steps=ETAPAS.map((n,i)=>{const skip=!C.usa_kv&&i===2;const cls=skip?'skip':(C.estado==='cerrada'||i<C.etapa)?'done':i===C.etapa?'now':'';
     return `<li class="${cls}"><span class="p">${skip?'No aplica':cls==='done'?'Listo':cls==='now'?'Ahora':'Paso '+(i+1)}</span><span class="t">${esc(n)}</span></li>`}).join('');
-  const nomTab=m=>m==='resumen'?'Resumen':m==='creatividades'?(C.usa_kv?'Key visual y piezas':'Piezas'):MODULOS[m].nombre;
-  const btnTab=m=>`<button class="tab${S.tab===m?' on':''}" data-a="tab" data-k="${m}">${esc(nomTab(m))}${m==='creatividades'&&pend?`<span class="b">${pend}</span>`:''}</button>`;
+  const nomTab=m=>m==='resumen'?'Resumen':m==='kv'?'Key visual':m==='creatividades'?'Piezas':MODULOS[m].nombre;
+  const kvPend=kv&&((esEj&&kv.estado==='pendiente')||(rol==='marca'&&kv.estado==='revision_marca'))?1:0;
+  const btnTab=m=>`<button class="tab${S.tab===m?' on':''}" data-a="tab" data-k="${m}">${esc(nomTab(m))}${m==='creatividades'&&pend-kvPend>0?`<span class="b">${pend-kvPend}</span>`:''}${m==='kv'&&kvPend?'<span class="b">1</span>':''}</button>`;
   // Pestañas por etapa: las de todos los días arriba, el resto agrupado.
-  const fijas=['resumen','brief','creatividades','comunicacion'].filter(m=>C.modulos.includes(m));
+  const fijas=['resumen','brief','kv','creatividades','comunicacion'].filter(m=>C.modulos.includes(m)||(m==='kv'&&C.usa_kv&&C.modulos.includes('creatividades')));
   const grupos=[];for(const m of C.modulos){if(fijas.includes(m))continue;const g=(MODULOS[m]||{}).grupo||'Otros';let x=grupos.find(y=>y[0]===g);if(!x)grupos.push(x=[g,[]]);x[1].push(m)}
   const abierto=S.grupoAbierto!=null?S.grupoAbierto:((grupos.find(g=>g[1].includes(S.tab))||[])[0]);
   const tabs=fijas.map(btnTab).join('')+grupos.map(([g,ms])=>ms.length===1?btnTab(ms[0]):`<button class="tab grp${ms.includes(S.tab)?' on':''}" data-a="grupoTab" data-g="${esc(g)}" aria-expanded="${abierto===g}">${esc(g)} <span aria-hidden="true">${abierto===g?'▴':'▾'}</span></button>`).join('');
@@ -363,6 +375,7 @@ function vCamp(){
   const t=S.tab;
   if(t==='resumen')cuerpo=tResumen(D,kv);
   else if(t==='brief')cuerpo=tBrief(D);
+  else if(t==='kv')cuerpo=C.usa_kv?tKV(D,kv):tPiezas(D,kv);
   else if(t==='creatividades')cuerpo=tPiezas(D,kv);
   else if(t==='comunicacion')cuerpo=tCom(D);
   else if(t==='reporte')cuerpo=tReporte(D);
@@ -382,21 +395,23 @@ function pendientes(D,kv){
   const kvOk=!C.usa_kv||(kv&&kv.estado==='aprobada');
   if(rol==='ejecutivo'){
     if(['borrador','cambios'].includes(C.brief_estado))out.push([C.brief_estado==='cambios'?'Ajustar el brief: la marca pidió cambios':'Completar y mandar el brief','brief']);
-    const n=D.piezas.filter(p=>p.estado==='pendiente').length;if(n)out.push([`Revisar ${n} pieza${n>1?'s':''}`,'creatividades']);
-    if(C.usa_kv&&!kv&&C.brief_estado==='aprobado')out.push(['Pedirle el key visual a tu equipo o subirlo','creatividades']);
+    if(kv&&kv.estado==='pendiente')out.push(['Revisar el key visual','kv']);
+    const n=D.piezas.filter(p=>!p.es_kv&&p.estado==='pendiente').length;if(n)out.push([`Revisar ${n} pieza${n>1?'s':''}`,'creatividades']);
+    if(C.usa_kv&&!kv&&C.brief_estado==='aprobado')out.push(['Pedirle el key visual a tu equipo o subirlo','kv']);
     if(kvOk&&C.brief_estado==='aprobado'&&!D.piezas.some(p=>!p.es_kv))out.push(['Armar el listado de piezas y asignarlas','creatividades']);
     if(!D.miembros.length)out.push(['Sumar a tu equipo o a creadores','resumen']);
     if(C.etapa===4&&C.modulos.includes('pauta')&&!(D.items.pauta||[]).length)out.push(['Cargar el plan de pauta','pauta']);
     if(C.etapa===5&&C.modulos.includes('reporte'))out.push(['Cargar los resultados','reporte']);
   }else if(rol==='marca'){
     if(C.brief_estado==='enviado')out.push(['Aprobar el brief','brief']);
-    const n=D.piezas.filter(p=>p.estado==='revision_marca').length;if(n)out.push([`Aprobar ${n} pieza${n>1?'s':''}`,'creatividades']);
+    if(kv&&kv.estado==='revision_marca')out.push(['Aprobar el key visual','kv']);
+    const n=D.piezas.filter(p=>!p.es_kv&&p.estado==='revision_marca').length;if(n)out.push([`Aprobar ${n} pieza${n>1?'s':''}`,'creatividades']);
   }else{
-    if(C.usa_kv&&!kv&&rol==='equipo'&&C.brief_estado==='aprobado')out.push(['Subir el key visual','creatividades']);
+    if(C.usa_kv&&!kv&&rol==='equipo'&&C.brief_estado==='aprobado')out.push(['Subir el key visual','kv']);
     const asig=D.piezas.filter(p=>p.mia&&p.estado==='por_subir').length;
     if(kvOk&&asig)out.push([`Subir ${asig} pieza${asig>1?'s':''} asignada${asig>1?'s':''}`,'creatividades']);
     else if(kvOk&&C.brief_estado==='aprobado'&&!D.piezas.some(p=>p.mia&&!p.es_kv))out.push(['Subir tus piezas','creatividades']);
-    for(const p of mias)out.push([`Subir una versión nueva de “${p.titulo}”`,'creatividades']);
+    for(const p of mias)out.push([`Subir una versión nueva de “${p.adaptacion?p.titulo+' · '+p.adaptacion:p.titulo}”`,p.es_kv?'kv':'creatividades']);
   }
   return out;
 }
@@ -465,67 +480,83 @@ function accionesPieza(D,p){
   }
   if((p.mia||rol==='ejecutivo')&&p.estado==='por_subir'){const C=D.campania,kv=D.piezas.find(x=>x.es_kv);const ok=p.es_kv||!C.usa_kv||(kv&&kv.estado==='aprobada');
     a.push(ok?`<button class="btn pri sm" data-a="pSubir" data-id="${esc(p.id)}">Subir</button>`:'<span class="note" style="margin:0">Se sube cuando el key visual esté aprobado</span>');}
-  if(rol==='ejecutivo'&&!p.es_kv)a.push(`<button class="btn sm" data-a="planEditar" data-id="${esc(p.id)}">Specs y asignación</button>`);
-  if(rol==='ejecutivo'&&p.estado==='por_subir')a.push(`<button class="btn sm danger" data-a="planBorrar" data-id="${esc(p.id)}">Sacar</button>`);
   if((p.mia||rol==='ejecutivo')&&p.estado==='cambios')a.push(`<button class="btn pri sm" data-a="pVersion" data-id="${esc(p.id)}">Subir versión nueva</button>`);
   return a.join('');
 }
+function galeria(p){const real=u=>!/^https:\/\/demo\./.test(u);return `<div class="gal">${p.archivos.map((u,i)=>`<a href="${real(u)?esc(u):'#'}" target="_blank" rel="noopener" class="gal-i" aria-label="Archivo ${i+1}">${real(u)&&esImg(u)?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span>${i+1}</span>`}</a>`).join('')}</div><div class="s muted" style="font-size:12px">${p.archivos.length} archivos en esta entrega</div>`}
 function specsTxt(p){const sp=p.specs||{};return [p.formato&&p.formato!=='—'?p.formato:'',sp.medida,sp.duracion,sp.canal,sp.peso,p.fecha_entrega?'entrega '+fmtF(p.fecha_entrega):''].filter(Boolean).join(' · ')}
 function bloquePieza(D,p){
   const e=EST[p.estado]||['',''];
   const ab=S.versAbiertas[p.id];
-  const vers=p.versiones.length?`<button class="btn sm" data-a="vers" data-id="${esc(p.id)}" aria-expanded="${!!ab}">${ab?'Ocultar':'Ver'} versiones (${p.versiones.length})</button>`+(ab?`<div class="vers">${p.versiones.map(v=>`<div>v${v.version} · ${esc(fmtT(v.created_at))} · <a href="${esc(v.url)}" target="_blank" rel="noopener">abrir</a>${v.original_url?` · <a href="${esc(v.original_url)}" target="_blank" rel="noopener">original</a>`:''}${v.comentario?' · '+esc(v.comentario):''}</div>`).join('')}</div>`:''):'';
-  return `<div class="pt">${esc(p.titulo)}</div>
+  const vers=p.versiones.length?`<button class="btn sm" data-a="vers" data-id="${esc(p.id)}" aria-expanded="${!!ab}">${ab?'Ocultar':'Ver'} versiones (${p.versiones.length})</button>`+(ab?`<div class="vers">${p.versiones.map(v=>`<div>v${v.version} · ${esc(fmtT(v.created_at))} · ${(v.archivos&&v.archivos.length>1?v.archivos:[v.url]).map((u,i,arr)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${arr.length>1?'archivo '+(i+1):'abrir'}</a>`).join(' · ')}${v.original_url?` · <a href="${esc(v.original_url)}" target="_blank" rel="noopener">original</a>`:''}${v.comentario?' · '+esc(v.comentario):''}</div>`).join('')}</div>`:''):'';
+  const nom=p.es_kv?p.titulo:(S.enCreativo&&p.adaptacion?p.adaptacion:(p.adaptacion?p.titulo+' · '+p.adaptacion:p.titulo));
+  return `<div class="pt">${esc(nom)}</div>
     <div class="s muted" style="font-size:13px">${esc(p.autor_nombre)} · ${esc(ROL_TXT[p.autor_rol]||'')}</div>
     ${p.es_kv?'':`<div class="porig">${esc(p.origen||'')}</div>`}
     ${specsTxt(p)?`<div class="s muted" style="font-size:13px">${esc(specsTxt(p))}</div>`:''}${p.necesidad?`<div class="s" style="font-size:13px">${esc(p.necesidad)}</div>`:''}
     <div class="pst" style="color:${e[1]}"><span class="dot" style="background:${e[1]}"></span>${esc(e[0])}</div>
     ${p.nota?`<div class="pnote">${esc(p.nota)}</div>`:''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${!p.url||/^https:\/\/demo\./.test(p.url)?'':`<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a>`}${p.original_url&&!/^https:\/\/demo\./.test(p.original_url)?`<a class="btn sm" href="${esc(p.original_url)}" target="_blank" rel="noopener">Original</a>`:''}${vers}</div>
+    ${(p.archivos||[]).length>1?galeria(p):''}<div style="display:flex;gap:8px;flex-wrap:wrap">${!p.url||/^https:\/\/demo\./.test(p.url)||(p.archivos||[]).length>1?'':`<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a>`}${p.original_url&&!/^https:\/\/demo\./.test(p.original_url)?`<a class="btn sm" href="${esc(p.original_url)}" target="_blank" rel="noopener">Original</a>`:''}${vers}</div>
     <div class="pact">${accionesPieza(D,p)}</div>`;
 }
 // Para revisar según el rol: el ejecutivo revisa lo pendiente, la marca lo que le pasaron,
 // el equipo y los creadores lo suyo por subir o con cambios.
 function meToca(D,p){const r=D.mi_rol;return r==='ejecutivo'?p.estado==='pendiente':r==='marca'?p.estado==='revision_marca':p.mia&&['por_subir','cambios'].includes(p.estado)}
 const FILTROS=[['todas','Todas',()=>true],['tuyas','Te toca',null],['por_subir','Por subir',p=>p.estado==='por_subir'],['revision','En revisión',p=>['pendiente','revision_marca'].includes(p.estado)],['cambios','Con cambios',p=>p.estado==='cambios'],['aprobadas','Aprobadas',p=>p.estado==='aprobada']];
+// Un creativo es una idea con sus adaptaciones (4:5, 9:16, story…). Cada adaptación es una fila con su entrega.
+function creativosDe(resto){const m=new Map();for(const p of resto){const k=p.creativo||p.id;if(!m.has(k))m.set(k,{id:k,titulo:p.titulo,necesidad:p.necesidad,grupo:p.grupo||'',autor_nombre:p.autor_nombre,autor_email:p.autor_email,autor_rol:p.autor_rol,mia:p.mia,fecha_entrega:p.fecha_entrega,notas:(p.specs||{}).notas||'',adas:[]});m.get(k).adas.push(p)}return [...m.values()]}
+const adaNom=p=>p.adaptacion||(p.formato&&p.formato!=='—'?p.formato:'Pieza');
+function tKV(D,kv){
+  const C=D.campania,rol=D.mi_rol;
+  const puedeKv=!kv&&['ejecutivo','equipo'].includes(rol);
+  const ok=kv&&kv.estado==='aprobada';
+  const cuerpo=kv?`<div class="kv">${thumb(kv)}<div class="pbody"><span style="font-size:13px;font-weight:800;color:var(--green)">KEY VISUAL</span>${bloquePieza(D,kv)}</div></div>`
+    :`<div class="empty">${rol==='marca'?'El key visual todavía está en preparación.':'Todavía no hay key visual. '+(puedeKv?'Subilo para que se habiliten las piezas.':'Lo sube el ejecutivo o su equipo.')}</div>`;
+  return `<section class="sec"><div class="hrow" style="align-items:center"><p class="note" style="margin:0;max-width:640px">El key visual es la base de la campaña. Se entrega y se aprueba acá, aparte del listado. Cuando está aprobado se habilitan las piezas que salen de él.</p>${puedeKv?'<button class="btn pri" data-a="subir" data-kv="1">+ Subir key visual</button>':''}</div>
+    ${cuerpo}${ok&&rol!=='marca'?`<div class="next calm"><span class="next-l">Listo</span><span class="next-t">El key visual está aprobado. Ya se pueden subir las piezas.</span><span class="next-a"><button class="btn pri sm" data-a="tab" data-k="creatividades">Ir a las piezas</button></span></div>`:''}</section>`;
+}
 function tPiezas(D,kv){
   const C=D.campania,rol=D.mi_rol;
   const resto=D.piezas.filter(p=>!p.es_kv);
-  const sel=S.pieza&&D.piezas.find(p=>p.id===S.pieza);
-  if(sel)return vPieza(D,sel,resto);
+  const crs=creativosDe(resto);
+  const sel=S.pieza&&crs.find(c=>c.id===S.pieza||c.adas.some(a=>a.id===S.pieza));
+  if(sel)return vCreativo(D,sel,crs);
   const kvOk=!C.usa_kv||(kv&&kv.estado==='aprobada');
-  const puedeKv=C.usa_kv&&!kv&&['ejecutivo','equipo'].includes(rol);
   const puedePieza=rol!=='marca'&&kvOk;
-  const intro=C.usa_kv?'Todo arranca del key visual. Cuando está aprobado se habilitan las piezas que salen de él, de tu equipo y de los creadores.':'Las piezas salen directo del brief.';
-  const botones=`${puedeKv?'<button class="btn pri" data-a="subir" data-kv="1">+ Subir key visual</button>':''}${rol==='ejecutivo'?'<button class="btn pri" data-a="planNueva">+ Sumar pieza al listado</button>':''}${puedePieza?'<button class="btn" data-a="subir">+ Subir pieza suelta</button>':''}`;
-  let kvBloque='';
-  if(C.usa_kv){
-    kvBloque=kv?`<div class="kv">${thumb(kv)}<div class="pbody"><span style="font-size:13px;font-weight:800;color:var(--green)">KEY VISUAL</span>${bloquePieza(D,kv)}</div></div>`
-      :`<div class="empty">${rol==='marca'?'El key visual todavía está en preparación.':'Todavía no hay key visual. '+(puedeKv?'Subilo para que se habiliten las piezas.':'Lo sube el ejecutivo o su equipo.')}</div>`;
-  }
+  const botones=`${rol==='ejecutivo'?'<button class="btn pri" data-a="planNueva">+ Sumar pieza al listado</button>':''}${puedePieza?'<button class="btn" data-a="subir">+ Subir pieza suelta</button>':''}`;
+  const aviso=C.usa_kv&&!kvOk?`<div class="next calm"><span class="next-l">Key visual</span><span class="next-t">${kv?'El key visual está en revisión.':'Todavía no hay key visual.'} Las piezas se suben cuando esté aprobado${rol==='ejecutivo'?', pero ya podés armar el listado':''}.</span><span class="next-a"><button class="btn sm" data-a="tab" data-k="kv">Ir al key visual</button></span></div>`:'';
   const f=FILTROS.find(x=>x[0]===S.filtro)||FILTROS[0];
   const pasa=p=>f[0]==='tuyas'?meToca(D,p):f[2](p);
   const chips=FILTROS.map(([k,l,fn])=>{const n=resto.filter(p=>k==='tuyas'?meToca(D,p):fn(p)).length;return (k==='todas'||n)?`<button class="chip${f[0]===k?' on':''}" data-a="filtro" data-k="${k}" aria-pressed="${f[0]===k}">${l} <span>${n}</span></button>`:''}).join('');
-  const vis=resto.filter(pasa);
-  const grupos=new Map();for(const p of vis){const g=p.grupo||'';if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(p)}
+  const vis=crs.filter(c=>c.adas.some(pasa));
+  const grupos=new Map();for(const c of vis){const g=c.grupo||'';if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(c)}
   const orden=[...grupos.keys()].sort((x,y)=>(x===''?1:0)-(y===''?1:0)||x.localeCompare(y));
-  const fila=p=>{const e=EST[p.estado]||['',''];return `<li class="prow${meToca(D,p)?' toca':''}"><button class="prow-b" data-a="verPieza" data-id="${esc(p.id)}">${miniThumb(p)}<span class="prow-t"><b>${esc(p.titulo)}</b><span class="s muted">${esc([specsTxt(p),p.autor_nombre+(p.mia?' (vos)':'')].filter(Boolean).join(' · '))}</span></span><span class="prow-e" style="color:${e[1]}"><span class="dot" style="background:${e[1]}"></span>${esc(e[0])}${p.version>1?' · v'+p.version:''}</span></button>${p.estado==='por_subir'&&(p.mia||rol==='ejecutivo')?`<div class="prow-a">${accionesPieza(D,p).replace(/<button class="btn sm"[^>]*data-a="planEditar"[\s\S]*$/,'')}</div>`:''}</li>`};
-  const bloqueGrupo=g=>{const ps=grupos.get(g);const todas=resto.filter(p=>(p.grupo||'')===g);const ok=todas.filter(p=>p.estado==='aprobada').length;
+  const fila=c=>{const ok=c.adas.filter(a=>a.estado==='aprobada').length;const toca=c.adas.some(a=>meToca(D,a));
+    const estado=c.adas.every(a=>a.estado==='por_subir')?['Por subir','#a3a39c']:ok===c.adas.length?['Aprobado','#C8FF1A']:[`${ok} de ${c.adas.length} aprobadas`,'#ffb547'];
+    return `<li class="prow${toca?' toca':''}"><button class="prow-b" data-a="verPieza" data-id="${esc(c.id)}">${miniThumb(c.adas.find(a=>a.url)||c.adas[0])}<span class="prow-t"><b>${esc(c.titulo)}</b><span class="s muted">${esc([c.adas.length>1?c.adas.length+' adaptaciones':'',c.autor_nombre+(c.mia?' (vos)':''),c.fecha_entrega?'entrega '+fmtF(c.fecha_entrega):''].filter(Boolean).join(' · '))}</span><span class="adas">${c.adas.map(a=>{const e=EST[a.estado]||['',''];return `<span class="ada-chip" title="${esc(e[0])}"><span class="dot" style="background:${e[1]}"></span>${esc(adaNom(a))}</span>`}).join('')}</span></span><span class="prow-e" style="color:${estado[1]}">${esc(estado[0])}</span></button></li>`};
+  const bloqueGrupo=g=>{const cs=grupos.get(g);const todas=resto.filter(p=>(p.grupo||'')===g);const ok=todas.filter(p=>p.estado==='aprobada').length;
     const decide=['ejecutivo','marca'].includes(rol)&&g&&todas.filter(p=>meToca(D,p)).length>1;
-    return `<section class="pgrupo"><div class="pgrupo-h"><div><h3 style="margin:0;font-size:16px">${g?esc(g):'Sin grupo'}</h3><span class="s muted">${todas.length} pieza${todas.length>1?'s':''} · ${ok} aprobada${ok===1?'':'s'}</span></div>${decide?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="gOk" data-g="${esc(g)}">${rol==='ejecutivo'&&C.marca_aprueba&&D.miembros.some(m=>m.rol==='marca')?'Aprobar grupo y pasar a la marca':'Aprobar el grupo'}</button><button class="btn sm" data-a="gCambios" data-g="${esc(g)}">Pedir cambios al grupo</button></div>`:''}</div><ul class="plist">${ps.map(fila).join('')}</ul></section>`};
+    return `<section class="pgrupo"><div class="pgrupo-h"><div><h3 style="margin:0;font-size:16px">${g?esc(g):'Sin grupo'}</h3><span class="s muted">${cs.length} creativo${cs.length>1?'s':''} · ${todas.length} entrega${todas.length>1?'s':''} · ${ok} aprobada${ok===1?'':'s'}</span></div>${decide?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="gOk" data-g="${esc(g)}">${rol==='ejecutivo'&&C.marca_aprueba&&D.miembros.some(m=>m.rol==='marca')?'Aprobar grupo y pasar a la marca':'Aprobar el grupo'}</button><button class="btn sm" data-a="gCambios" data-g="${esc(g)}">Pedir cambios al grupo</button></div>`:''}</div><ul class="plist">${cs.map(fila).join('')}</ul></section>`};
   const lista=resto.length?(vis.length?orden.map(bloqueGrupo).join(''):'<div class="empty">No hay piezas con este filtro.</div>')
-    :`<div class="empty">${rol==='marca'?'Todavía no hay piezas para ver.':rol==='ejecutivo'?'Todavía no hay piezas. Armá el listado con lo que hace falta, sus specs y a quién se asigna.':'Todavía no hay piezas.'}</div>`;
-  return `<section class="sec"><div class="hrow" style="align-items:center"><p class="note" style="margin:0;max-width:640px">${intro} Tocá una pieza para verla y validarla. Las piezas de un mismo grupo (un post con su historia, por ejemplo) se pueden aprobar juntas.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${botones}</div></div>
-    ${kvBloque}<h3 style="font-size:17px;margin-bottom:-6px">${C.usa_kv?'Piezas que salen del key visual':'Piezas'}</h3>${resto.length?`<div class="chips">${chips}</div>`:''}${lista}</section>`;
+    :`<div class="empty">${rol==='marca'?'Todavía no hay piezas para ver.':rol==='ejecutivo'?'Todavía no hay piezas. Armá el listado: cada pieza es un creativo con sus adaptaciones (4:5, 9:16, story…), sus specs y a quién se asigna.':'Todavía no hay piezas.'}</div>`;
+  return `<section class="sec"><div class="hrow" style="align-items:center"><p class="note" style="margin:0;max-width:640px">Cada pieza es un creativo con sus adaptaciones. Cada adaptación se entrega y se aprueba por separado, y también podés aprobar el creativo o el grupo entero.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${botones}</div></div>
+    ${aviso}${resto.length?`<div class="chips">${chips}</div>`:''}${lista}</section>`;
 }
 function miniThumb(p){const u=p.url||'';return `<span class="mini">${u&&!/^https:\/\/demo\./.test(u)&&esImg(u)?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span>${esc((p.formato&&p.formato!=='—'?p.formato:'').slice(0,5)||'·')}</span>`}</span>`}
-function vPieza(D,p,resto){
-  const i=resto.findIndex(x=>x.id===p.id),prev=i>0?resto[i-1]:null,next=i>=0&&i<resto.length-1?resto[i+1]:null;
-  const del=p.grupo?resto.filter(x=>x.grupo===p.grupo&&x.id!==p.id):[];
-  return `<section class="sec"><div class="hrow" style="align-items:center"><button class="btn sm" data-a="verPieza" data-id="">← Volver al listado</button>${i>=0?`<div style="display:flex;gap:8px;align-items:center"><span class="s muted">${i+1} de ${resto.length}</span>${prev?`<button class="btn sm" data-a="verPieza" data-id="${esc(prev.id)}" aria-label="Pieza anterior">←</button>`:''}${next?`<button class="btn sm" data-a="verPieza" data-id="${esc(next.id)}" aria-label="Pieza siguiente">→</button>`:''}</div>`:''}</div>
-    ${p.grupo?`<p class="s muted" style="margin:0">Grupo: <strong style="color:var(--white)">${esc(p.grupo)}</strong></p>`:''}
-    <div class="kv">${thumb(p)}<div class="pbody">${bloquePieza(D,p)}</div></div>
-    ${del.length?`<div class="card"><h3 style="font-size:15px">También en “${esc(p.grupo)}”</h3><ul class="plist">${del.map(x=>{const e=EST[x.estado]||['',''];return `<li class="prow"><button class="prow-b" data-a="verPieza" data-id="${esc(x.id)}">${miniThumb(x)}<span class="prow-t"><b>${esc(x.titulo)}</b><span class="s muted">${esc(specsTxt(x))}</span></span><span class="prow-e" style="color:${e[1]}"><span class="dot" style="background:${e[1]}"></span>${esc(e[0])}</span></button></li>`}).join('')}</ul></div>`:''}</section>`;
+function vCreativo(D,c,crs){
+  const C=D.campania,rol=D.mi_rol;
+  const i=crs.findIndex(x=>x.id===c.id),prev=i>0?crs[i-1]:null,next=i>=0&&i<crs.length-1?crs[i+1]:null;
+  const espera=c.adas.filter(a=>meToca(D,a)&&['pendiente','revision_marca'].includes(a.estado)).length;
+  const decide=['ejecutivo','marca'].includes(rol)&&espera>1;
+  const puedeSacar=rol==='ejecutivo'&&c.adas.every(a=>a.estado==='por_subir');
+  S.enCreativo=true;
+  const tarjetas=c.adas.map(a=>`<article class="ada">${thumb(a)}<div class="pbody">${bloquePieza(D,a)}</div></article>`).join('');
+  S.enCreativo=false;
+  return `<section class="sec"><div class="hrow" style="align-items:center"><button class="btn sm" data-a="verPieza" data-id="">← Volver al listado</button>${i>=0?`<div style="display:flex;gap:8px;align-items:center"><span class="s muted">${i+1} de ${crs.length}</span>${prev?`<button class="btn sm" data-a="verPieza" data-id="${esc(prev.id)}" aria-label="Pieza anterior">←</button>`:''}${next?`<button class="btn sm" data-a="verPieza" data-id="${esc(next.id)}" aria-label="Pieza siguiente">→</button>`:''}</div>`:''}</div>
+    <div class="card"><div class="hrow" style="align-items:flex-start"><div><div class="kicker">${c.grupo?esc(c.grupo)+' · ':''}${c.adas.length} adaptacion${c.adas.length>1?'es':''}</div><h2 style="font-size:24px;margin:2px 0 6px">${esc(c.titulo)}</h2>
+      ${c.necesidad?`<p style="margin:0 0 4px">${esc(c.necesidad)}</p>`:''}<p class="s muted" style="margin:0">${esc([c.autor_nombre+(c.mia?' (vos)':''),c.fecha_entrega?'entrega '+fmtF(c.fecha_entrega):'',c.notas].filter(Boolean).join(' · '))}</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${decide?`<button class="btn pri sm" data-a="cOk" data-c="${esc(c.id)}">${rol==='ejecutivo'&&C.marca_aprueba&&D.miembros.some(m=>m.rol==='marca')?'Aprobar todo y pasar a la marca':'Aprobar todas las adaptaciones'}</button><button class="btn sm" data-a="cCambios" data-c="${esc(c.id)}">Pedir cambios a todas</button>`:''}${rol==='ejecutivo'?`<button class="btn sm" data-a="planEditar" data-c="${esc(c.id)}">Editar adaptaciones y asignación</button>`:''}${puedeSacar?`<button class="btn sm danger" data-a="planBorrar" data-c="${esc(c.id)}">Sacar</button>`:''}</div></div></div>
+    <div class="adas-grid">${tarjetas}</div></section>`;
 }
 
 function tCom(D){
@@ -591,51 +622,65 @@ function modalNota(titulo,cb){
 }
 function modalSubir(D,{kv,pieza}){
   const primera=pieza&&pieza.estado==='por_subir';
-  const titulo=primera?`Subir “${pieza.titulo}”`:pieza?`Versión nueva de “${pieza.titulo}”`:kv?'Subir key visual':'Subir pieza';
+  const pn=pieza?(pieza.adaptacion?pieza.titulo+' · '+pieza.adaptacion:pieza.titulo):'';
+  const titulo=primera?`Subir “${pn}”`:pieza?`Versión nueva de “${pn}”`:kv?'Subir key visual':'Subir pieza';
   modal(`<h2 style="font-size:20px">${esc(titulo)}</h2>
     ${pieza?'':`<div><label class="lbl" for="sT">Título</label><input id="sT" type="text" required placeholder="${kv?'Ej.: El paso que no se nota':'Ej.: Placa de pauta 4:5'}"></div>
     ${kv?'':`<div><label class="lbl" for="sG">Grupo (opcional)</label><input id="sG" type="text" list="dlGruposS" placeholder="Ej.: Post lanzamiento + historia"><datalist id="dlGruposS">${gruposDe(D).map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>`}
     <div><label class="lbl" for="sF">Formato</label><select id="sF">${['9:16','4:5','1:1','16:9','Web','Impreso','Otro'].map(x=>`<option>${x}</option>`).join('')}</select></div>`}
     ${pieza&&(specsTxt(pieza)||pieza.necesidad)?`<p class="note" style="margin:0">${esc(specsTxt(pieza))}${pieza.necesidad?'<br>'+esc(pieza.necesidad):''}</p>`:''}
-    <div><label class="lbl" for="sA">Archivo para aprobar (imagen, video o PDF)</label><input id="sA" type="file" accept="image/*,video/*,application/pdf" style="font-size:15px"><p class="note" style="margin:4px 0 0">Las imágenes se achican solas para aprobar. Videos y PDF, hasta ${MAX_MB} MB.</p></div>
+    <div><label class="lbl" for="sA">Archivos para aprobar (imagen, video o PDF)</label><input id="sA" type="file" multiple accept="image/*,video/*,application/pdf" style="font-size:15px"><p class="note" style="margin:4px 0 0">Podés elegir varios archivos, por ejemplo todas las slides de un carrusel. Las imágenes se achican solas. Videos y PDF, hasta ${MAX_MB} MB.</p></div>
     <div><label class="lbl" for="sL">O pegá un link para aprobar (Drive, Figma…)</label><input id="sL" type="url" placeholder="https://"></div>
     <div><label class="lbl" for="sO">Link al original (PSD, AI, master de video…)</label><input id="sO" type="url" placeholder="https:// de Drive o WeTransfer"></div>
     <div><label class="lbl" for="sC">Comentario (opcional)</label><textarea id="sC" style="min-height:60px"></textarea></div>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">Subir</button></div>`,
   async f=>{
-    const file=f.querySelector('#sA').files[0];let url=f.querySelector('#sL').value.trim();
-    if(!file&&!url&&!f.querySelector('#sO').value.trim()){toast('Elegí un archivo o pegá un link',true);return false}
-    try{if(file){toast('Subiendo…');url=await subirArchivo(file)}}catch(e){toast(e.message,true);return false}
-    const data={id:D.campania.id,url,original:f.querySelector('#sO').value.trim(),comentario:f.querySelector('#sC').value.trim()};
+    const files=[...f.querySelector('#sA').files].slice(0,20);let url=f.querySelector('#sL').value.trim();
+    if(!files.length&&!url&&!f.querySelector('#sO').value.trim()){toast('Elegí un archivo o pegá un link',true);return false}
+    const archivos=[];
+    try{for(let k=0;k<files.length;k++){toast(files.length>1?`Subiendo ${k+1} de ${files.length}…`:'Subiendo…');archivos.push(await subirArchivo(files[k]))}}catch(e){toast(e.message,true);return false}
+    if(archivos.length)url=archivos[0];
+    const data={id:D.campania.id,url,archivos,original:f.querySelector('#sO').value.trim(),comentario:f.querySelector('#sC').value.trim()};
     if(pieza)data.pieza_id=pieza.id;else{data.titulo=f.querySelector('#sT').value.trim();data.formato=f.querySelector('#sF').value;data.es_kv=!!kv;if(!kv)data.grupo=f.querySelector('#sG').value.trim()}
     return !!(await hacer('subir_pieza',data,'Listo, ya está para revisar'));
   });
 }
 function gruposDe(D){return [...new Set(D.piezas.map(p=>p.grupo).filter(Boolean))]}
-function modalPlan(D,p){
-  const C=D.campania,sp=(p&&p.specs)||{};
+const ADA_PRESETS=[['Feed 4:5','4:5','1080×1350 px','Instagram feed'],['Story 9:16','9:16','1080×1920 px','Instagram stories'],['Reel 9:16','9:16','1080×1920 px','Instagram reels'],['Cuadrado 1:1','1:1','1080×1080 px','Feed y pauta'],['Horizontal 16:9','16:9','1920×1080 px','YouTube y web'],['Banner web','Web','1200×400 px','Web'],['Impreso','Impreso','','Punto de venta']];
+const ADA_FMTS=['4:5','9:16','1:1','16:9','Web','Impreso','PDV','Otro'];
+function filaAda(x){x=x||{};return `<div class="ada-row" data-pid="${esc(x.pieza_id||'')}"${x.bloqueada?' data-lock="1"':''}>
+  <input type="text" data-k="nombre" value="${esc(x.nombre||'')}" placeholder="Nombre (Feed 4:5, Story…)" aria-label="Nombre de la adaptación">
+  <select data-k="formato" aria-label="Formato">${ADA_FMTS.map(f=>`<option${x.formato===f?' selected':''}>${f}</option>`).join('')}</select>
+  <input type="text" data-k="medida" value="${esc(x.medida||'')}" placeholder="Medida" aria-label="Medida">
+  <input type="text" data-k="duracion" value="${esc(x.duracion||'')}" placeholder="Duración" aria-label="Duración">
+  <input type="text" data-k="canal" value="${esc(x.canal||'')}" placeholder="Canal" aria-label="Canal">
+  <input type="text" data-k="peso" value="${esc(x.peso||'')}" placeholder="Peso o archivo" aria-label="Peso o formato de archivo">
+  ${x.bloqueada?'<span class="s muted" title="Ya se subió: no se puede sacar">subida</span>':'<button type="button" class="btn sm" data-a="adaQuitar" aria-label="Sacar adaptación">✕</button>'}</div>`}
+function modalPlan(D,c){
+  const C=D.campania;
   const gente=D.miembros.filter(m=>m.rol!=='marca');
-  const asig=p?(p.autor_rol==='ejecutivo'?'':(p.autor_email||'')):'';
+  const asig=c?(c.autor_rol==='ejecutivo'?'':(c.autor_email||'')):'';
   const opts=`<option value="">Yo (${esc(C.ejecutivo.nombre)})</option>`+gente.map(m=>`<option value="${esc(m.email)}"${asig&&asig.toLowerCase()===String(m.email).toLowerCase()?' selected':''}>${esc(m.nombre)} · ${esc(m.puesto||ROL_TXT[m.rol])}</option>`).join('');
-  const fmts=['9:16','4:5','1:1','16:9','Web','Impreso','PDV','Otro'];
-  modal(`<h2 style="font-size:20px">${p?'Specs y asignación':'Sumar pieza al listado'}</h2>
-    <div><label class="lbl" for="lT">Pieza</label><input id="lT" type="text" required value="${esc(p?p.titulo:'')}" placeholder="Ej.: Placa de pauta 1:1, cenefa de góndola"></div>
-    <div><label class="lbl" for="lN">Para qué se necesita</label><textarea id="lN" style="min-height:60px" placeholder="Ej.: pauta de Meta para la semana de lanzamiento">${esc(p?p.necesidad:'')}</textarea></div>
-    <div class="fgrid"><div><label class="lbl" for="lF">Formato</label><select id="lF">${fmts.map(x=>`<option${p&&p.formato===x?' selected':''}>${x}</option>`).join('')}</select></div>
-      <div><label class="lbl" for="lM">Medida</label><input id="lM" type="text" value="${esc(sp.medida||'')}" placeholder="1080×1080 px, 30×90 cm…"></div>
-      <div><label class="lbl" for="lD">Duración</label><input id="lD" type="text" value="${esc(sp.duracion||'')}" placeholder="15 s (si es video)"></div>
-      <div><label class="lbl" for="lC">Canal</label><input id="lC" type="text" value="${esc(sp.canal||'')}" placeholder="Meta, vía pública, góndola…"></div>
-      <div><label class="lbl" for="lP">Peso o formato de archivo</label><input id="lP" type="text" value="${esc(sp.peso||'')}" placeholder="JPG < 1 MB, PDF con sangrado…"></div>
-      <div><label class="lbl" for="lE">Entrega</label><input id="lE" type="date" value="${esc(p&&p.fecha_entrega||'')}"></div></div>
-    <div><label class="lbl" for="lX">Notas de specs</label><input id="lX" type="text" value="${esc(sp.notas||'')}" placeholder="Logo abajo a la derecha, legales…"></div>
-    <div><label class="lbl" for="lG">Grupo (opcional)</label><input id="lG" type="text" list="dlGrupos" value="${esc(p?p.grupo:'')}" placeholder="Ej.: Post lanzamiento + historia"><datalist id="dlGrupos">${gruposDe(D).map(g=>`<option value="${esc(g)}">`).join('')}</datalist><p class="note" style="margin:4px 0 0">Las piezas del mismo grupo se validan juntas.</p></div>
-    <div><label class="lbl" for="lA">Asignada a</label><select id="lA">${opts}</select>${gente.length?'':'<p class="note" style="margin:4px 0 0">Sumá a tu equipo en el Resumen para poder asignarles piezas.</p>'}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">${p?'Guardar':'Sumar'}</button></div>`,
+  const filas=c?c.adas.map(a=>{const sp=a.specs||{};return {pieza_id:a.id,nombre:a.adaptacion||'',formato:a.formato,medida:sp.medida,duracion:sp.duracion,canal:sp.canal,peso:sp.peso,bloqueada:a.estado!=='por_subir'}}):[{nombre:'Feed 4:5',formato:'4:5',medida:'1080×1350 px',canal:'Instagram feed'}];
+  modal(`<h2 style="font-size:20px">${c?'Editar pieza':'Sumar pieza al listado'}</h2>
+    <div><label class="lbl" for="lT">Pieza (creativo)</label><input id="lT" type="text" required value="${esc(c?c.titulo:'')}" placeholder="Ej.: Post de lanzamiento, cenefa de góndola"></div>
+    <div><label class="lbl" for="lN">Para qué se necesita</label><textarea id="lN" style="min-height:56px" placeholder="Ej.: pauta de Meta para la semana de lanzamiento">${esc(c?c.necesidad:'')}</textarea></div>
+    <div><div class="lbl">Adaptaciones y entregables</div><p class="note" style="margin:0 0 8px">Cada adaptación se entrega y se aprueba por separado. Sumá las que necesite este creativo.</p>
+      <div id="adaList" class="ada-list">${filas.map(filaAda).join('')}</div>
+      <div class="chips" style="margin-top:8px">${ADA_PRESETS.map((x,i)=>`<button type="button" class="chip" data-a="adaPreset" data-i="${i}">+ ${esc(x[0])}</button>`).join('')}<button type="button" class="chip" data-a="adaMas">+ Otra</button></div></div>
+    <div class="fgrid"><div><label class="lbl" for="lE">Entrega</label><input id="lE" type="date" value="${esc(c&&c.fecha_entrega||'')}"></div>
+      <div><label class="lbl" for="lG">Grupo (opcional)</label><input id="lG" type="text" list="dlGrupos" value="${esc(c?c.grupo:'')}" placeholder="Ej.: Semana 1"><datalist id="dlGrupos">${gruposDe(D).map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
+      <div><label class="lbl" for="lA">Asignada a</label><select id="lA">${opts}</select></div></div>
+    ${gente.length?'':'<p class="note" style="margin:0">Sumá a tu equipo en el Resumen para poder asignarles piezas.</p>'}
+    <div><label class="lbl" for="lX">Notas para todas las adaptaciones</label><input id="lX" type="text" value="${esc(c?c.notas:'')}" placeholder="Logo abajo a la derecha, legales…"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri" type="submit">${c?'Guardar':'Sumar'}</button></div>`,
   async f=>{
     const v=id=>f.querySelector(id).value.trim();
-    const data={id:C.id,grupo:v('#lG'),titulo:v('#lT'),necesidad:v('#lN'),formato:v('#lF'),fecha_entrega:v('#lE'),asignado:v('#lA'),specs:{medida:v('#lM'),duracion:v('#lD'),canal:v('#lC'),peso:v('#lP'),notas:v('#lX')}};
-    if(p)data.pieza_id=p.id;
-    return !!(await hacer('planificar',data,p?'Guardado':'Sumada al listado'));
+    const adaptaciones=[...f.querySelectorAll('.ada-row')].map(r=>{const o={pieza_id:r.dataset.pid||''};r.querySelectorAll('[data-k]').forEach(x=>o[x.dataset.k]=x.value.trim());return o}).filter(o=>o.pieza_id||o.nombre||o.medida||o.canal);
+    if(!adaptaciones.length){toast('Sumá al menos una adaptación',true);return false}
+    const data={id:C.id,titulo:v('#lT'),necesidad:v('#lN'),grupo:v('#lG'),fecha_entrega:v('#lE'),asignado:v('#lA'),notas:v('#lX'),adaptaciones};
+    if(c)data.creativo_id=c.id;
+    return !!(await hacer('planificar',data,c?'Guardado':'Sumada al listado'));
   });
 }
 function modalModulos(D){
@@ -689,8 +734,13 @@ document.addEventListener('click',async e=>{
     case 'gOk':await hacer('decidir_grupo',{id:C.id,grupo:el.dataset.g,aprobar:true},'Grupo aprobado');break;
     case 'gCambios':{const g=el.dataset.g;modalNota(`Pedir cambios al grupo “${g}”`,n=>hacer('decidir_grupo',{id:C.id,grupo:g,aprobar:false,nota:n},'Les avisamos a quienes las subieron').then(r=>!!r));break}
     case 'planNueva':modalPlan(D);break;
-    case 'planEditar':modalPlan(D,pz(el.dataset.id));break;
-    case 'planBorrar':if(confirm('¿Sacar esta pieza del listado?'))await hacer('planificar',{id:C.id,pieza_id:el.dataset.id,borrar:true},'Pieza sacada');break;
+    case 'planEditar':{const cr=creativosDe(D.piezas.filter(p=>!p.es_kv)).find(x=>x.id===el.dataset.c);if(cr)modalPlan(D,cr);break}
+    case 'planBorrar':if(confirm('¿Sacar esta pieza y sus adaptaciones del listado?')){const r=await hacer('planificar',{id:C.id,creativo_id:el.dataset.c,borrar:true,adaptaciones:[]},'Pieza sacada');if(r){S.pieza=null;render()}}break;
+    case 'cOk':await hacer('decidir_grupo',{id:C.id,creativo:el.dataset.c,aprobar:true},'Aprobadas');break;
+    case 'cCambios':{const cc=el.dataset.c;modalNota('Pedir cambios a todas las adaptaciones',n=>hacer('decidir_grupo',{id:C.id,creativo:cc,aprobar:false,nota:n},'Le avisamos a quien las subió').then(r=>!!r));break}
+    case 'adaMas':document.querySelector('.modal #adaList').insertAdjacentHTML('beforeend',filaAda({}));break;
+    case 'adaPreset':{const x=ADA_PRESETS[+el.dataset.i];document.querySelector('.modal #adaList').insertAdjacentHTML('beforeend',filaAda({nombre:x[0],formato:x[1],medida:x[2],canal:x[3]}));break}
+    case 'adaQuitar':el.closest('.ada-row').remove();break;
     case 'vers':S.versAbiertas[el.dataset.id]=!S.versAbiertas[el.dataset.id];render();break;
     case 'itemBorrar':await hacer('item',{id:C.id,modulo:el.dataset.mod,item_id:el.dataset.id,borrar:true},'Fila borrada');break;
   }
@@ -747,12 +797,12 @@ function semillaDemo(){
   const FER=['fer@estudio.com','Fer D.'],LU=['lu@estudio.com','Lu P.'],MORA=['mora@gmail.com','Mora L.'],SANTI=['santi@gmail.com','Santi R.'];
   const piezas=[
     pz('p0',C1,true,'El paso que no se nota','4:5','Key visual',FER,'equipo','aprobada',3),
-    pz('p1',C1,false,'Story 9:16 del key visual','9:16','Adaptación del KV',FER,'equipo','pendiente',1,{specs:{grupo:'Post de lanzamiento'}}),
-    pz('p2',C1,false,'Banner web 1200×400','Web','Adaptación del KV',FER,'equipo','revision_marca',2),
+    pz('p1',C1,false,'Lanzamiento','9:16','Adaptación del KV',FER,'equipo','pendiente',1,{specs:{grupo:'Semana de lanzamiento',creativo:'cr1',adaptacion:'Story 9:16',medida:'1080×1920 px'}}),
+    pz('p2',C1,false,'Lanzamiento','Web','Adaptación del KV',FER,'equipo','revision_marca',2,{specs:{grupo:'Semana de lanzamiento',creativo:'cr1',adaptacion:'Banner web',medida:'1200×400 px'}}),
     pz('p3',C1,false,'Rutina de 30 segundos','9:16','UGC sobre el brief y el KV',MORA,'creador','pendiente',2),
     pz('p4',C1,false,'Antes de la playa','9:16','UGC sobre el brief y el KV',SANTI,'creador','aprobada',1),
     pz('p5',C1,false,'Unboxing honesto','9:16','UGC sobre el brief y el KV',MORA,'creador','cambios',1,{nota:'Mostrar el envase de frente en los primeros 3 segundos.',cambios_de:'marca'}),
-    pz('p8',C1,false,'Post 4:5 del lanzamiento','4:5','Adaptación del KV',FER,'equipo','pendiente',1,{specs:{grupo:'Post de lanzamiento'}}),
+    pz('p8',C1,false,'Lanzamiento','4:5','Adaptación del KV',FER,'equipo','pendiente',1,{specs:{grupo:'Semana de lanzamiento',creativo:'cr1',adaptacion:'Feed 4:5',medida:'1080×1350 px'}}),
     pz('p6',C1,false,'Placa de pauta 1:1','1:1','Adaptación del KV',FER,'equipo','por_subir',0,{url:null,necesidad:'Pauta de Meta para la semana de lanzamiento',specs:{medida:'1080×1080 px',canal:'Meta',peso:'JPG < 1 MB'},fecha_entrega:'2027-01-18'}),
     pz('p7',C1,false,'Cenefa de góndola','PDV','Adaptación del KV',LU,'equipo','por_subir',0,{url:null,necesidad:'Paquete de punto de venta para farmacias',specs:{medida:'30×90 cm',canal:'Farmacias',peso:'PDF con 3 mm de sangrado'},fecha_entrega:'2027-01-20'}),
   ];

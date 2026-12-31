@@ -43,6 +43,19 @@
   .btn{flex:none;font:inherit;font-size:13px;font-weight:800;background:var(--acid);color:#0A0A0A;border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
   .btn[disabled]{opacity:.6;cursor:wait}
   .soon{flex:none;font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .agentes{margin:0 0 40px;scroll-margin-top:80px}
+  .agentes h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+  .agentes .intro{color:var(--muted);font-size:14px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .agente{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .agente.off{opacity:.5}
+  .agente .num{font-family:'Anton',sans-serif;font-size:13px;letter-spacing:.14em;color:var(--acid)}
+  .agente h3{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;font-size:24px;line-height:1}
+  .agente p{color:var(--ink);font-size:14px}
+  .agente dl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);margin-top:auto}
+  .agente dt{font-weight:800;color:var(--ink);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .agente .btn,.agente .soon{align-self:flex-start;margin:6px 0 0}
+  .hero .jump{display:inline-block;margin-top:14px;font-size:13.5px;font-weight:700;color:var(--acid)}
   .msg{color:var(--muted);padding:30px 0;font-size:15px}
   footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
   @media (max-width:640px){ .item{flex-wrap:wrap} .item .rt{flex-basis:calc(100% - 52px)} .btn,.soon{margin-left:52px} }
@@ -62,6 +75,7 @@
     <span class="tag">Banco de recursos</span>
     <h1 class="display">Recursos</h1>
     <p>Las plantillas, checklists y guías de todos los cursos en un solo lugar. Se abren <b>en modo solo lectura</b>, con tu nombre de marca de agua.</p>
+    <a class="jump" href="#agentes">Ir a los agentes →</a>
   </div>
   <div class="toolbar"><input id="q" type="search" placeholder="Buscar recurso…" autocomplete="off"></div>
   <div id="out"><p class="msg">Cargando recursos…</p></div>
@@ -84,14 +98,35 @@
     return {status:r.status, data:d};
   }
 
+  // Agentes: filas de recursos_banco con tipo 'agente'. archivo_url = link al GPT.
+  // descripcion en 3 líneas: qué hace / cuándo usarlo / lección.
+  function pintarAgentes(ags){
+    if(!ags.length) return '';
+    return '<section class="agentes" id="agentes"><h2 class="display">Agentes</h2>'
+      +'<p class="intro">Asistentes en ChatGPT que te acompañan de la idea al anuncio. Se abren con tu cuenta de ChatGPT.</p><div class="agrid">'
+      +ags.map((r,i)=>{
+        const [que,cuando,leccion]=String(r.descripcion||'').split('\n').map(x=>x.trim());
+        const accion=!r.disponible ? '<span class="soon">Próximamente</span>'
+          : activa ? '<button class="btn" data-id="'+esc(r.id)+'">Abrir en ChatGPT</button>'
+          : '<a class="btn" href="/tramalabs.html#precio">Desbloquear</a>';
+        return '<article class="agente'+(r.disponible?'':' off')+'"><span class="num">AGENTE '+String(i+1).padStart(2,'0')+'</span>'
+          +'<h3>'+esc(r.titulo)+'</h3>'+(que?'<p>'+esc(que)+'</p>':'')
+          +'<dl>'+(cuando?'<div><dt>Cuándo usarlo</dt><dd>'+esc(cuando)+'</dd></div>':'')
+          +(leccion?'<div><dt>Lo ves en</dt><dd>'+esc(leccion)+'</dd></div>':'')+'</dl>'+accion+'</article>';
+      }).join('')+'</div></section>';
+  }
+
   function pintar(q){
     q=(q||'').trim().toLowerCase();
-    const lista=todos.filter(r=>!q || (r.titulo+' '+r.descripcion+' '+(r.cursos||[]).join(' ')).toLowerCase().includes(q));
-    if(!lista.length){ out.innerHTML='<p class="msg">'+(todos.length?'No hay recursos con esa búsqueda.':'Todavía no hay recursos cargados.')+'</p>'; return; }
+    const match=r=>!q || (r.titulo+' '+r.descripcion+' '+(r.cursos||[]).join(' ')).toLowerCase().includes(q);
+    const ags=todos.filter(r=>r.tipo==='agente' && match(r));
+    const lista=todos.filter(r=>r.tipo!=='agente' && match(r));
+    const htmlAg=pintarAgentes(ags);
+    if(!lista.length && !htmlAg){ out.innerHTML='<p class="msg">'+(todos.length?'No hay recursos con esa búsqueda.':'Todavía no hay recursos cargados.')+'</p>'; return; }
     // Agrupa por el primer curso que usa el recurso; los listos primero en cada grupo.
     const grupos={}, orden=[];
     lista.forEach(r=>{ const g=(r.cursos&&r.cursos[0])||'Otros recursos'; if(!grupos[g]){ grupos[g]=[]; orden.push(g); } grupos[g].push(r); });
-    out.innerHTML=orden.map(g=>{
+    out.innerHTML=htmlAg+orden.map(g=>{
       const items=grupos[g].slice().sort((a,b)=>(b.disponible?1:0)-(a.disponible?1:0));
       return '<section class="group"><h2 class="display">'+esc(g)+'</h2><div class="list">'+items.map(r=>{
         const otros=(r.cursos||[]).slice(1);
@@ -121,6 +156,7 @@
       if(st===401){ location.href='/perfil.html?next='+encodeURIComponent(location.pathname); return; }
       if(!d||!d.ok){ out.innerHTML='<p class="msg">No pudimos cargar los recursos ahora. Probá de nuevo en un rato.</p>'; return; }
       activa=d.suscripcion==='activa'; todos=d.recursos||[]; pintar('');
+      if(location.hash==='#agentes'){ const a=document.getElementById('agentes'); if(a) a.scrollIntoView(); }
     }catch(err){ out.innerHTML='<p class="msg">No pudimos cargar los recursos ahora. Probá de nuevo en un rato.</p>'; }
   })();
 })();

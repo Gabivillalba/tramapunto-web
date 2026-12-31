@@ -83,7 +83,7 @@
     if(logged && panel) links.push(['ejecutivo','/ejecutivo','Gestión de cuentas']);
     var next=encodeURIComponent(location.pathname+location.search+location.hash);
     var irA='<div class="tn-ir"><div class="tn-cap">Ir a</div><a role="menuitem" href="/">Inicio</a>'
-      +links.map(function(l){ return '<a role="menuitem" href="'+l[1]+'"'+(zona===l[0]?' class="on"':'')+'>'+l[2]+'</a>'; }).join('')+'<div class="tn-sep"></div></div>';
+      +links.filter(function(l){ return l[0]!=='ejecutivo'; }).map(function(l){ return '<a role="menuitem" href="'+l[1]+'"'+(zona===l[0]?' class="on"':'')+'>'+l[2]+'</a>'; }).join('')+'<div class="tn-sep"></div></div>';
     var right;
     if(logged){
       var secs = tipo==='marca'

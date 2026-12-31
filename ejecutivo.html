@@ -51,6 +51,15 @@ h1,h2,h3{margin:0}
 .tabs{margin-top:24px;display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #262626}
 .tab{min-height:44px;padding:0 14px;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:15px;font-weight:700;margin-bottom:-1px}
 .tab.on{color:var(--white);border-bottom-color:var(--green)}
+.tab.grp span{font-size:11px;margin-left:2px}
+.subtabs{display:flex;flex-wrap:wrap;gap:2px;background:var(--g1);border-radius:0 0 4px 4px;padding:2px 6px}
+.subtabs .tab{min-height:40px;font-size:14px}
+.next{position:sticky;top:0;z-index:5;margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#141c00;border:1px solid #4a5e0a;border-radius:4px;padding:10px 14px}
+.next.calm{position:static;background:transparent;border-color:#262626}
+.next-l{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
+.next.calm .next-l{color:var(--muted)}
+.next-t{flex:1 1 200px;font-weight:700}
+.next-a{display:flex;gap:8px}
 .tab .b{margin-left:6px;font-size:12px;color:var(--green)}
 .sec{margin-top:22px;display:flex;flex-direction:column;gap:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
@@ -138,7 +147,7 @@ const {ETAPAS,MODULOS,BASES}=lib;
 function gruposMod(){const g=new Map();for(const e of Object.entries(MODULOS)){const n=e[1].grupo||'Otros';if(!g.has(n))g.set(n,[]);g.get(n).push(e)}return [...g.entries()]}
 
 // ── Estado ──
-const S={init:null,camp:null,tab:'resumen',view:null,nueva:null,busy:false,demoAs:'juli@agencia.com',err:null,sinTablas:false,versAbiertas:{},pieza:null,filtro:'todas'};
+const S={init:null,camp:null,tab:'resumen',view:null,nueva:null,busy:false,demoAs:'juli@agencia.com',err:null,sinTablas:false,versAbiertas:{},pieza:null,filtro:'todas',grupoAbierto:null};
 const $=(s,r=document)=>r.querySelector(s);
 const esc=(x)=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtF=(f)=>{if(!f)return'';const [y,m,d]=String(f).slice(0,10).split('-');return `${+d}/${+m}`};
@@ -217,7 +226,7 @@ async function cargarInit(){
   try{S.init=await api('init');}catch(e){S.err=e.message;S.init=null}
 }
 async function abrir(id,tab){
-  S.view='camp';S.tab=tab||'resumen';S.pieza=null;S.filtro='todas';
+  S.view='camp';S.tab=tab||'resumen';S.pieza=null;S.filtro='todas';S.grupoAbierto=null;
   try{S.camp=await api('campania',{id});history.replaceState(null,'','#'+id.replace(/[^a-zA-Z0-9-]/g,''))}
   catch(e){toast(e.message,true);S.camp=null;S.view=null}
   render();
@@ -336,8 +345,18 @@ function vCamp(){
   const pend=D.piezas.filter(p=>(esEj&&p.estado==='pendiente')||(rol==='marca'&&p.estado==='revision_marca')).length;
   const steps=ETAPAS.map((n,i)=>{const skip=!C.usa_kv&&i===2;const cls=skip?'skip':(C.estado==='cerrada'||i<C.etapa)?'done':i===C.etapa?'now':'';
     return `<li class="${cls}"><span class="p">${skip?'No aplica':cls==='done'?'Listo':cls==='now'?'Ahora':'Paso '+(i+1)}</span><span class="t">${esc(n)}</span></li>`}).join('');
-  const tabs=C.modulos.map(m=>{const n=m==='resumen'?'Resumen':m==='creatividades'?(C.usa_kv?'Key visual y piezas':'Piezas'):MODULOS[m].nombre;
-    return `<button class="tab${S.tab===m?' on':''}" data-a="tab" data-k="${m}">${esc(n)}${m==='creatividades'&&pend?`<span class="b">${pend}</span>`:''}</button>`}).join('');
+  const nomTab=m=>m==='resumen'?'Resumen':m==='creatividades'?(C.usa_kv?'Key visual y piezas':'Piezas'):MODULOS[m].nombre;
+  const btnTab=m=>`<button class="tab${S.tab===m?' on':''}" data-a="tab" data-k="${m}">${esc(nomTab(m))}${m==='creatividades'&&pend?`<span class="b">${pend}</span>`:''}</button>`;
+  // Pestañas por etapa: las de todos los días arriba, el resto agrupado.
+  const fijas=['resumen','brief','creatividades','comunicacion'].filter(m=>C.modulos.includes(m));
+  const grupos=[];for(const m of C.modulos){if(fijas.includes(m))continue;const g=(MODULOS[m]||{}).grupo||'Otros';let x=grupos.find(y=>y[0]===g);if(!x)grupos.push(x=[g,[]]);x[1].push(m)}
+  const abierto=S.grupoAbierto!=null?S.grupoAbierto:((grupos.find(g=>g[1].includes(S.tab))||[])[0]);
+  const tabs=fijas.map(btnTab).join('')+grupos.map(([g,ms])=>ms.length===1?btnTab(ms[0]):`<button class="tab grp${ms.includes(S.tab)?' on':''}" data-a="grupoTab" data-g="${esc(g)}" aria-expanded="${abierto===g}">${esc(g)} <span aria-hidden="true">${abierto===g?'▴':'▾'}</span></button>`).join('');
+  const sub=grupos.find(g=>g[0]===abierto&&g[1].length>1);
+  const subtabs=sub?`<nav class="subtabs" aria-label="${esc(sub[0])}">${sub[1].map(btnTab).join('')}</nav>`:'';
+  const pen=pendientes(D,kv);
+  const proximo=C.estado==='cerrada'?'':pen.length?`<div class="next" role="status"><span class="next-l">Te toca</span><span class="next-t">${esc(pen[0][0])}</span><span class="next-a">${pen.length>1?`<button class="btn sm" data-a="tab" data-k="resumen">+${pen.length-1} más</button>`:''}<button class="btn pri sm" data-a="tab" data-k="${esc(pen[0][1])}">Ir</button></span></div>`
+    :`<div class="next calm" role="status"><span class="next-l">Al día</span><span class="next-t">No hay nada esperándote en esta campaña.</span></div>`;
   const estPill=C.estado==='cerrada'?['Cerrada','#a3a39c']:[ETAPAS[C.etapa],'#ffb547'];
   const acciones=esEj?`<div style="display:flex;gap:8px;flex-wrap:wrap">${C.etapa>0&&C.estado!=='cerrada'?'<button class="btn sm" data-a="etapa" data-d="-1">← Etapa anterior</button>':''}${C.estado==='cerrada'?'<button class="btn sm" data-a="reabrir">Reabrir</button>':`<button class="btn sm pri" data-a="etapa" data-d="1">${C.etapa===4?'Cerrar campaña':'Pasar a la siguiente etapa'}</button>`}</div>`:'';
   let cuerpo='';
@@ -351,8 +370,9 @@ function vCamp(){
   return `<div class="hrow"><div><div class="kicker">${esc(C.cliente?C.cliente.nombre:'')} · ${esc((BASES[C.tipo]||{}).nombre||'')}${rol!=='ejecutivo'?' · Entrás como '+ROL_TXT[rol]:''}</div>
     <h1 class="big">${esc(C.nombre)}</h1>
     <div class="meta"><span class="pill" style="background:${estPill[1]}">${esc(estPill[0])}</span>${C.fecha_inicio||C.fecha_fin?`<span>${fmtF(C.fecha_inicio)} – ${fmtF(C.fecha_fin)}</span>`:''}<span>Ejecutivo: ${esc(C.ejecutivo.nombre)}</span></div></div>${acciones}</div>
+  ${proximo}
   <ol class="steps" aria-label="Etapas de la campaña">${steps}</ol>
-  <nav class="tabs" aria-label="Módulos de la campaña">${tabs}${esEj?'<button class="tab" data-a="modulos">+ Módulos</button>':''}</nav>
+  <nav class="tabs" aria-label="Módulos de la campaña">${tabs}${esEj?'<button class="tab" data-a="modulos">+ Módulos</button>':''}</nav>${subtabs}
   ${cuerpo}`;
 }
 
@@ -650,7 +670,8 @@ document.addEventListener('click',async e=>{
     case 'modNinguno':{S.nueva.mods=new Set();render();break}
     case 'base':{const N=S.nueva,b=BASES[el.dataset.k];N.base=el.dataset.k;N.mods=new Set(b.modulos);N.kv=b.usa_kv;render();break}
     case 'eqMas':S.nueva.equipo.push({email:'',rol:'equipo',puesto:''});render();break;
-    case 'tab':S.tab=el.dataset.k;S.pieza=null;render();window.scrollTo({top:document.querySelector('.tabs').offsetTop-20});break;
+    case 'grupoTab':{const g=el.dataset.g,act=document.querySelector('.tab.grp[aria-expanded="true"]');S.grupoAbierto=act&&act.dataset.g===g?'':g;render();break}
+    case 'tab':S.tab=el.dataset.k;S.pieza=null;S.grupoAbierto=null;render();window.scrollTo({top:document.querySelector('.tabs').offsetTop-20});break;
     case 'etapa':{const d=+el.dataset.d;const n=C.etapa+d;if(d>0&&n===5&&!confirmar('¿Cerrar la campaña?'))break;await hacer('etapa',{id:C.id,etapa:n<0?0:n===2&&!C.usa_kv?(d>0?3:1):n},d>0?'Listo':'');break}
     case 'reabrir':await hacer('etapa',{id:C.id,etapa:4},'Campaña reabierta');break;
     case 'modulos':modalModulos(D);break;

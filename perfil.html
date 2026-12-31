@@ -592,6 +592,8 @@ async function sbPatch(table, filter, body, token){
 (async function init(){
   try{ setRole(localStorage.getItem('trama_rol_pref')||'creator'); }catch(_){}
   let token = getToken();
+  // Con sesión guardada, mientras se verifica se muestra "Cargando" en vez del formulario de ingreso.
+  if(token){ try{ const vl=document.getElementById('vLogin'); vl.style.display='none'; const c=document.createElement('div'); c.id='pfCargando'; c.style.cssText='padding:5rem 1rem;text-align:center;color:#8E8E88;font-size:.9rem'; c.textContent='Cargando tu perfil…'; vl.parentNode.insertBefore(c, vl); }catch(_){} }
   if(!token){ showLogin(); if(/crear|registro/i.test(location.hash)){ try{ document.querySelectorAll('.ltab')[1].click(); }catch(_){} } return; }
   let {ok, data} = await sbFetch('/auth/v1/user','GET',null,token);
   // La sesión dura una hora: si venció, se renueva con el refresh antes de pedir el ingreso de nuevo.
@@ -833,12 +835,15 @@ function switchModo(destino){
 }
 
 function showLogin(){
+  try{ const c=document.getElementById('pfCargando'); if(c) c.remove(); }catch(_){}
   document.getElementById('vLogin').classList.add('active');
   document.getElementById('vLogin').style.display='flex';
   document.getElementById('vDash').style.display='none';
 }
 
 function showNoPerfil(){
+  try{ const c=document.getElementById('pfCargando'); if(c) c.remove(); }catch(_){}
+  try{ document.getElementById('vLogin').style.display='flex'; }catch(_){}
   // Preferimos el rol guardado en el registro (metadata de Auth); si no está
   // (cuentas viejas), caemos al preferido local o al toggle.
   const metaRol = (currentUser && currentUser.user_metadata && currentUser.user_metadata.rol) || null;
@@ -872,6 +877,7 @@ function showForgot(){
 
 // ── DASHBOARD ──
 function showDash(){
+  try{ const c=document.getElementById('pfCargando'); if(c) c.remove(); }catch(_){}
   document.getElementById('vLogin').style.display='none';
   document.getElementById('vDash').style.display='block';
   document.getElementById('vDash').classList.add('active');

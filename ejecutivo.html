@@ -95,6 +95,12 @@ textarea{min-height:84px;resize:vertical}
 .prow-a{display:flex;gap:6px;align-items:center;padding:0 0 8px 10px}
 .mini{width:48px;height:48px;flex:none;border-radius:3px;background:#1b2a28;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:800;color:var(--muted)}
 .mini img{width:100%;height:100%;object-fit:cover}
+.gtodo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gt{display:flex;flex-direction:column;gap:6px;background:var(--g1);border:0;border-radius:4px;padding:0 0 10px;color:var(--white);text-align:left;cursor:pointer;overflow:hidden}
+.gt-img{aspect-ratio:4/5;background:#1b2a28;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted);font-weight:800}
+.gt-img img,.gt-img video{width:100%;height:100%;object-fit:cover;display:block}
+.gt-t{font-size:13px;font-weight:700;padding:0 10px;line-height:1.3}
+.gt-e{font-size:12px;font-weight:700;padding:0 10px;display:inline-flex;align-items:center;gap:6px}
 .adas{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .ada-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border:1px solid #2e2e2e;border-radius:999px;padding:2px 8px;color:var(--white)}
 .adas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
@@ -158,7 +164,7 @@ const {ETAPAS,MODULOS,BASES}=lib;
 function gruposMod(){const g=new Map();for(const e of Object.entries(MODULOS)){const n=e[1].grupo||'Otros';if(!g.has(n))g.set(n,[]);g.get(n).push(e)}return [...g.entries()]}
 
 // ── Estado ──
-const S={init:null,camp:null,tab:'resumen',view:null,nueva:null,busy:false,demoAs:'juli@agencia.com',err:null,sinTablas:false,versAbiertas:{},pieza:null,filtro:'todas',grupoAbierto:null};
+const S={init:null,camp:null,tab:'resumen',view:null,nueva:null,busy:false,demoAs:'juli@agencia.com',err:null,sinTablas:false,versAbiertas:{},pieza:null,filtro:'todas',grupoAbierto:null,vistaPiezas:'lista'};
 const $=(s,r=document)=>r.querySelector(s);
 const esc=(x)=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtF=(f)=>{if(!f)return'';const [y,m,d]=String(f).slice(0,10).split('-');return `${+d}/${+m}`};
@@ -539,8 +545,22 @@ function tPiezas(D,kv){
     return `<section class="pgrupo"><div class="pgrupo-h"><div><h3 style="margin:0;font-size:16px">${g?esc(g):'Sin grupo'}</h3><span class="s muted">${cs.length} creativo${cs.length>1?'s':''} · ${todas.length} entrega${todas.length>1?'s':''} · ${ok} aprobada${ok===1?'':'s'}</span></div>${decide?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="gOk" data-g="${esc(g)}">${rol==='ejecutivo'&&C.marca_aprueba&&D.miembros.some(m=>m.rol==='marca')?'Aprobar grupo y pasar a la marca':'Aprobar el grupo'}</button><button class="btn sm" data-a="gCambios" data-g="${esc(g)}">Pedir cambios al grupo</button></div>`:''}</div><ul class="plist">${cs.map(fila).join('')}</ul></section>`};
   const lista=resto.length?(vis.length?orden.map(bloqueGrupo).join(''):'<div class="empty">No hay piezas con este filtro.</div>')
     :`<div class="empty">${rol==='marca'?'Todavía no hay piezas para ver.':rol==='ejecutivo'?'Todavía no hay piezas. Armá el listado: cada pieza es un creativo con sus adaptaciones (4:5, 9:16, story…), sus specs y a quién se asigna.':'Todavía no hay piezas.'}</div>`;
+  const vista=`<div class="chips" role="group" aria-label="Cómo ver las piezas"><button class="chip${S.vistaPiezas!=='galeria'?' on':''}" data-a="vistaP" data-k="lista" aria-pressed="${S.vistaPiezas!=='galeria'}">Lista</button><button class="chip${S.vistaPiezas==='galeria'?' on':''}" data-a="vistaP" data-k="galeria" aria-pressed="${S.vistaPiezas==='galeria'}">Galería de todo lo subido</button></div>`;
+  if(S.vistaPiezas==='galeria')return `<section class="sec"><div class="hrow" style="align-items:center">${vista}<div style="display:flex;gap:8px;flex-wrap:wrap">${botones}</div></div>${resto.length?`<div class="chips">${chips}</div>`:''}${galeriaTodo(D,kv,resto.filter(pasa))}</section>`;
   return `<section class="sec"><div class="hrow" style="align-items:center"><p class="note" style="margin:0;max-width:640px">Cada pieza es un creativo con sus adaptaciones. Cada adaptación se entrega y se aprueba por separado, y también podés aprobar el creativo o el grupo entero.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${botones}</div></div>
-    ${aviso}${resto.length?`<div class="chips">${chips}</div>`:''}${lista}</section>`;
+    ${vista}${aviso}${resto.length?`<div class="chips">${chips}</div>`:''}${lista}</section>`;
+}
+// Todo lo subido junto: cada archivo de cada entrega, con el key visual primero, agrupado por grupo.
+function galeriaTodo(D,kv,lista){
+  const subidas=lista.filter(p=>p.estado!=='por_subir'&&(p.archivos||[]).length);
+  const tiles=p=>{const e=EST[p.estado]||['',''];const n=p.adaptacion?p.titulo+' · '+p.adaptacion:p.titulo;
+    return p.archivos.map((u,i)=>{const real=!/^https:\/\/demo\./.test(u);return `<button class="gt" data-a="verPieza" data-id="${esc(p.id)}" aria-label="${esc(n)}${p.archivos.length>1?', archivo '+(i+1):''}"><span class="gt-img">${real&&esImg(u)?`<img src="${esc(u)}" alt="" loading="lazy">`:real&&esVid(u)?`<video src="${esc(u)}" muted preload="metadata" playsinline></video>`:`<span>${esc(p.formato||'')}</span>`}</span><span class="gt-t">${esc(n)}${p.archivos.length>1?` <span class="muted">${i+1}/${p.archivos.length}</span>`:''}</span><span class="gt-e" style="color:${e[1]}"><span class="dot" style="background:${e[1]}"></span>${esc(e[0])}</span></button>`}).join('')};
+  const kvT=kv&&kv.estado!=='por_subir'&&(kv.archivos||[]).length?`<section class="pgrupo"><div class="pgrupo-h"><h3 style="margin:0;font-size:16px">Key visual</h3></div><div class="gtodo">${tiles(kv).replace(/data-a="verPieza"/g,'data-a="tab" data-k="kv"')}</div></section>`:'';
+  if(!subidas.length)return kvT+'<div class="empty">Todavía no hay piezas subidas para ver acá.</div>';
+  const grupos=new Map();for(const p of subidas){const g=p.grupo||'';if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(p)}
+  const orden=[...grupos.keys()].sort((x,y)=>(x===''?1:0)-(y===''?1:0)||x.localeCompare(y));
+  const total=subidas.reduce((a,p)=>a+p.archivos.length,0);
+  return kvT+orden.map(g=>`<section class="pgrupo"><div class="pgrupo-h"><h3 style="margin:0;font-size:16px">${g?esc(g):'Sin grupo'}</h3><span class="s muted">${grupos.get(g).length} entrega${grupos.get(g).length>1?'s':''}</span></div><div class="gtodo">${grupos.get(g).map(tiles).join('')}</div></section>`).join('')+`<p class="note" style="margin:0">${total} archivo${total>1?'s':''} en ${subidas.length} entrega${subidas.length>1?'s':''}. Tocá cualquiera para abrir su pieza.</p>`;
 }
 function miniThumb(p){const u=p.url||'';return `<span class="mini">${u&&!/^https:\/\/demo\./.test(u)&&esImg(u)?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span>${esc((p.formato&&p.formato!=='—'?p.formato:'').slice(0,5)||'·')}</span>`}</span>`}
 function vCreativo(D,c,crs){
@@ -731,6 +751,7 @@ document.addEventListener('click',async e=>{
     case 'pSubir':modalSubir(D,{pieza:pz(el.dataset.id)});break;
     case 'verPieza':S.pieza=el.dataset.id||null;render();window.scrollTo({top:document.querySelector('.tabs').offsetTop-20});break;
     case 'filtro':S.filtro=el.dataset.k;render();break;
+    case 'vistaP':S.vistaPiezas=el.dataset.k;render();break;
     case 'gOk':await hacer('decidir_grupo',{id:C.id,grupo:el.dataset.g,aprobar:true},'Grupo aprobado');break;
     case 'gCambios':{const g=el.dataset.g;modalNota(`Pedir cambios al grupo “${g}”`,n=>hacer('decidir_grupo',{id:C.id,grupo:g,aprobar:false,nota:n},'Les avisamos a quienes las subieron').then(r=>!!r));break}
     case 'planNueva':modalPlan(D);break;

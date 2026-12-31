@@ -15,6 +15,9 @@
   var tok=ls('sb_token'), refresh=ls('sb_refresh'), pl=tok?payload(tok):null;
   // Con sesión: token vigente, o vencido pero con refresh (las páginas lo renuevan al usarlo).
   var logged=!!tok && (!!refresh || !!(pl && pl.exp && pl.exp*1000>Date.now()));
+  // Solo en las vistas previas de Vercel: ?tn_preview=creator|marca muestra la barra con sesión de ejemplo.
+  var tnPrev=/\.vercel\.app$/.test(location.hostname) ? new URLSearchParams(location.search).get('tn_preview') : null;
+  if(tnPrev==='creator'||tnPrev==='marca'){ logged=true; pl={email:'ejemplo@tramapunto.com',user_metadata:{rol:tnPrev}}; }
 
   var path=location.pathname.replace(/\/$/,'')||'/';
   var file=path==='/'?'index.html':path.split('/').pop();
@@ -73,9 +76,9 @@
 
   function build(){
     if(document.querySelector('.tn-bar')) return;
-    var panel=ls('trama_panel_camp')==='1';
+    var panel=tnPrev?true:ls('trama_panel_camp')==='1';
     var rolJwt=pl&&pl.user_metadata&&pl.user_metadata.rol;
-    var tipo=ls('trama_tipo') || (rolJwt==='marca'||rolJwt==='creator'?rolJwt:null) || (ls('trama_creator')?'creator':(ls('trama_marca')?'marca':'creator'));
+    var tipo=(tnPrev||null) || ls('trama_tipo') || (rolJwt==='marca'||rolJwt==='creator'?rolJwt:null) || (ls('trama_creator')?'creator':(ls('trama_marca')?'marca':'creator'));
 
     var links=[['creadores','/app.html#bolsa','Creadores'],['campanas','/oportunidades.html','Campañas'],['labs','/labs','LABS']];
     if(logged && panel) links.push(['ejecutivo','/ejecutivo','Gestión de cuentas']);

@@ -16,6 +16,7 @@
 import { getPrecios } from './precios.js';
 import { decrypt } from '../lib/mp-crypto.js';
 import { presignPutUrl } from '../lib/r2-presign.js';
+import { LABS_PRODUCTOS, preciosProductos, comprasDe } from '../lib/labs-productos.js';
 const DIAS_ACCESO = 60;
 
 // TRAMA. LABS: identidad del alumno por su JWT (igual que mi-perfil.js).
@@ -127,6 +128,54 @@ export default async function handler(req, res) {
     } catch (e) {
       console.error('labs_waitlist error:', e);
       return res.status(500).json({ error: 'No se pudo registrar' });
+    }
+  }
+
+  // ══ TRAMA. LABS — desbloqueo aparte (pago único de MercadoPago) ══
+  // Solo para quien ya tiene la suscripción activa. El precio sale de config
+  // (editable en admin-labs), nunca del front. El webhook registra la compra
+  // en labs_compras con external_reference 'labsprod|<producto>|<email>'.
+  if (req.body && req.body.accion === 'labs_comprar') {
+    const auth = req.headers.authorization || '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    const email = await labsEmailDelToken(token);
+    if (!email) return res.status(401).json({ error: 'Sesión no válida' });
+    const producto = String(req.body.producto || '');
+    const prod = LABS_PRODUCTOS[producto];
+    if (!prod) return res.status(400).json({ error: 'Producto inválido' });
+    const SB = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
+    try {
+      const subs = await fetch(`${SB}/rest/v1/suscripciones?email=eq.${encodeURIComponent(email)}&estado=eq.activa&select=vigencia_hasta&limit=1`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+      const sub = subs && subs[0];
+      const activa = !!sub && (!sub.vigencia_hasta || new Date(sub.vigencia_hasta).getTime() > Date.now());
+      if (!activa) return res.status(402).json({ error: 'Primero necesitás la suscripción de TRAMA. LABS', necesitaSuscripcion: true });
+      if ((await comprasDe(email)).has(producto)) return res.status(200).json({ yaComprado: true });
+      if (!process.env.MP_ACCESS_TOKEN) return res.status(503).json({ error: 'Pagos no configurados todavía' });
+      const precio = (await preciosProductos())[producto];
+      const curso = prod.cursos[0] || '';
+      const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [{ id: `labs-${producto}`, title: `TRAMA. LABS — ${prod.titulo}`, description: 'Desbloqueo de pago único. Se suma a tu suscripción de TRAMA. LABS.', quantity: 1, currency_id: 'ARS', unit_price: precio }],
+          payer: { email },
+          back_urls: {
+            success: `${process.env.SITE_URL}/leccion.html?curso=${encodeURIComponent(curso)}&compra=ok`,
+            failure: `${process.env.SITE_URL}/pago-fallido.html`,
+            pending: `${process.env.SITE_URL}/pago-pendiente.html`,
+          },
+          auto_return: 'approved',
+          external_reference: `labsprod|${producto}|${email.toLowerCase()}`,
+          statement_descriptor: 'TRAMA.',
+          notification_url: `${process.env.SITE_URL}/api/mp-webhook`,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Error en MercadoPago');
+      return res.status(200).json({ id: data.id, init_point: data.init_point, monto: precio });
+    } catch (e) {
+      console.error('labs_comprar error:', e);
+      return res.status(500).json({ error: e.message });
     }
   }
 

@@ -1134,6 +1134,27 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      // — Desbloqueos aparte de LABS (pago único): listar compras y dar/quitar cortesía —
+      // Las compras pagas las escribe el webhook de MercadoPago; acá solo se
+      // agregan o quitan cortesías (estado 'cortesia'), nunca se toca una paga.
+      case 'labs_compras': {
+        const data = await sb('labs_compras?select=email,producto,monto,moneda,estado,mp_payment_id,created_at&order=created_at.desc').catch(() => null);
+        return res.status(200).json({ ok: true, data: data || [], tabla: data !== null });
+      }
+      case 'labs_compra_cortesia': {
+        const email = String(payload.email || '').trim().toLowerCase();
+        const producto = String(payload.producto || '');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Mail no válido' });
+        if (!/^[a-z0-9_-]{2,40}$/.test(producto)) return res.status(400).json({ error: 'Producto inválido' });
+        if (payload.activo === false) {
+          await sb(`labs_compras?email=eq.${encodeURIComponent(email)}&producto=eq.${encodeURIComponent(producto)}&estado=eq.cortesia`, 'DELETE');
+        } else {
+          const ya = await sb(`labs_compras?email=eq.${encodeURIComponent(email)}&producto=eq.${encodeURIComponent(producto)}&estado=in.(pagado,cortesia)&select=id`);
+          if (!(ya && ya[0])) await sb('labs_compras', 'POST', { email, producto, estado: 'cortesia', monto: 0 });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
       // — Accesos a LABS dados a mano (cortesía): listar, dar y quitar —
       // Se guardan en `suscripciones` con procesador 'admin' y plan 'cortesia'.
       // Nunca se toca una suscripción paga (MercadoPago, Gumroad, etc.).

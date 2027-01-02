@@ -2,6 +2,7 @@
 <html lang="es-AR">
 <head>
 <script src="/trama-nav.js"></script>
+<script src="/labs-comprar.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Recursos — TRAMA. LABS</title>
@@ -56,6 +57,7 @@
   .agente dl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);margin-top:auto}
   .agente dt{font-weight:800;color:var(--ink);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
   .agente .btn,.agente .soon{align-self:flex-start;margin:6px 0 0}
+  .agente .extra{color:var(--muted,#8E8E88);font-size:12px;margin-top:-4px}
   .hero .jump{display:inline-block;margin-top:14px;font-size:13.5px;font-weight:700;color:var(--acid)}
   .msg{color:var(--muted);padding:30px 0;font-size:15px}
   footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
@@ -107,7 +109,9 @@
       +'<p class="intro">Asistentes en ChatGPT que te acompañan de la idea al anuncio. Se abren con tu cuenta de ChatGPT.</p><div class="agrid">'
       +ags.map((r,i)=>{
         const [que,cuando,leccion]=String(r.descripcion||'').split('\n').map(x=>x.trim());
+        const x=r.bloqueo_extra;
         const accion=!r.disponible ? '<span class="soon">Próximamente</span>'
+          : (activa && x) ? '<button class="btn" data-comprar="'+esc(x.producto)+'">Desbloquear por '+esc(labsPrecio(x.precio))+'</button><small class="extra">Pago único, aparte de la suscripción</small>'
           : activa ? '<button class="btn" data-id="'+esc(r.id)+'">Abrir en ChatGPT</button>'
           : '<a class="btn" href="/tramalabs.html#precio">Desbloquear</a>';
         return '<article class="agente'+(r.disponible?'':' off')+'"><span class="num">AGENTE '+String(i+1).padStart(2,'0')+'</span>'
@@ -141,10 +145,12 @@
   }
 
   out.addEventListener('click', async e=>{
+    const c=e.target.closest('button.btn[data-comprar]'); if(c){ labsComprar(c.dataset.comprar, c); return; }
     const b=e.target.closest('button.btn[data-id]'); if(!b) return;
     // Se abre la pestaña al toque (si no, Safari la bloquea) y después se le pone el archivo.
     const w=window.open('','_blank');
     b.disabled=true; const {status:st, data:d}=await api({labs:'recurso', recurso_id:b.dataset.id}); b.disabled=false;
+    if(st===402 && d && d.necesitaCompra){ if(w) w.close(); labsComprar(d.producto, b); return; }
     if(st===402){ if(w) w.close(); location.href='/tramalabs.html#precio'; return; }
     if(d&&d.recurso&&d.recurso.archivo_url){ if(w){ w.opener=null; w.location.href=d.recurso.archivo_url; } else location.href=d.recurso.archivo_url; }
     else { if(w) w.close(); alert((d&&d.error)||'No se pudo abrir el recurso.'); }

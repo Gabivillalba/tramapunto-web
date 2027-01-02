@@ -2,6 +2,7 @@
 <html lang="es-AR">
 <head>
 <script src="/trama-nav.js"></script>
+<script src="/labs-comprar.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lección — TRAMA. LABS</title>
@@ -340,6 +341,18 @@ h1,h2{letter-spacing:-.01em}
   (async()=>{
     const {status, data}=await api(leccionId?{labs:'leccion', leccion_id:leccionId}:{labs:'leccion', curso_slug:cursoSlug});
     if(status===401){ aLogin(); return; }
+    if(status===402 && data && data.necesitaCompra){
+      // Curso con desbloqueo aparte: tiene la suscripción pero le falta el pago único.
+      const pagando=params.get('compra')==='ok';
+      if(main){ main.style.visibility='visible'; main.innerHTML='<p class="crumb">TRAMA. LABS · Desbloqueo aparte</p><h1 class="lt">'+esc(data.titulo||'Este curso')+'</h1>'
+        +'<p style="color:#8E8E88;margin-top:10px;max-width:560px">'+(pagando
+          ? 'Tu pago se está acreditando. En cuanto Mercado Pago lo confirme se abre el curso: actualizá esta página en un minuto.'
+          : 'Este curso y su agente se desbloquean con un pago único, aparte de tu suscripción. Lo pagás una vez y te queda para siempre mientras tengas la suscripción activa.')+'</p>'
+        +'<p style="margin-top:18px"><button id="btn-desbloquear" class="btn" style="background:#C8FF1A;color:#0B0B0B;border:0;border-radius:999px;padding:12px 22px;font-weight:700;cursor:pointer">Desbloquear por '+labsPrecio(data.precio)+'</button></p>'
+        +'<p style="margin-top:14px"><a href="/tramalabs.html#cursos" style="color:#C8FF1A">Volver a los cursos</a></p>'; }
+      const bd=document.getElementById('btn-desbloquear'); if(bd) bd.onclick=()=>labsComprar(data.producto, bd);
+      return;
+    }
     if(status===402 || (data&&data.necesitaSuscripcion)){ location.href='/tramalabs.html#precio'; return; }
     if(!data||!data.leccion){
       if(main){ main.style.visibility='visible'; main.innerHTML='<h1 class="lt">No pudimos abrir esta lección</h1><p style="color:#8E8E88;margin-top:10px">'+esc((data&&data.error)||'Probá de nuevo en un rato.')+' <a href="/tramalabs.html#cursos" style="color:#C8FF1A">Volver a los cursos</a></p>'; }
@@ -399,6 +412,7 @@ h1,h2{letter-spacing:-.01em}
       rl.addEventListener('click', async e=>{
         const b=e.target.closest('.view'); if(!b) return;
         b.disabled=true; const {status:st, data:d}=await api({labs:'recurso', recurso_id:b.dataset.id}); b.disabled=false;
+        if(st===402 && d && d.necesitaCompra){ if(confirm(d.error+'. ¿Desbloquearlo por '+labsPrecio(d.precio)+'?')) labsComprar(d.producto, b); return; }
         if(st===402){ location.href='/tramalabs.html#precio'; return; }
         if(d&&d.recurso&&d.recurso.archivo_url) window.open(d.recurso.archivo_url,'_blank','noopener');
       });

@@ -192,6 +192,16 @@ h1,h2{letter-spacing:-.01em}
         <div class="bar"><button class="btn" id="precio-save">Guardar precio</button></div>
       </div>
       <div class="card">
+        <h2>Desbloqueo aparte: Creativos Animados + agente</h2>
+        <label>Precio de pago único (ARS)</label><input id="p-animados" type="number">
+        <p class="hint">Se guarda en <code>config.precio_animados</code>. Solo lo puede comprar quien tiene la suscripción activa. Desbloquea el curso Creativos Animados y la tarjeta del agente Reels animados.</p>
+        <div class="bar"><button class="btn" id="animados-save">Guardar precio</button></div>
+        <label style="margin-top:14px">Dar o quitar el desbloqueo sin cobrar (cortesía)</label>
+        <input id="p-cort-mail" type="email" placeholder="mail@ejemplo.com">
+        <div class="bar"><button class="btn ghost" id="cort-dar">Dar cortesía</button><button class="btn ghost" id="cort-quitar">Quitar cortesía</button></div>
+        <div id="compras-list" class="hint" style="margin-top:10px">Cargando compras…</div>
+      </div>
+      <div class="card">
         <h2>Abrir / cerrar la venta</h2>
         <div class="chk"><input type="checkbox" id="p-abierto"><label style="margin:0">Venta abierta (<code>labs_abierto</code>)</label></div>
         <p class="hint">Cuando está apagado, el hub muestra "Avisame cuando abra". Prendelo el día del lanzamiento.</p>
@@ -433,8 +443,21 @@ h1,h2{letter-spacing:-.01em}
   async function loadPrecio(){
     try{ const d=await api('get_config'); const cfg=d.data||[]; const map={}; (Array.isArray(cfg)?cfg:[]).forEach(x=>map[x.clave]=x.valor);
       $('p-precio').value=map.precio_labs||'30000'; setChk('p-abierto',String(map.labs_abierto)==='true');
+      $('p-animados').value=map.precio_animados||'30000';
     }catch(e){}
+    loadCompras();
   }
+  async function loadCompras(){
+    const el=$('compras-list'); if(!el) return;
+    try{ const d=await api('labs_compras'); const rows=(d.data||[]).filter(r=>r.producto==='animados');
+      if(d.tabla===false){ el.textContent='La tabla de compras todavía no está creada.'; return; }
+      const pagas=rows.filter(r=>r.estado==='pagado').length;
+      el.innerHTML='<b>'+pagas+'</b> compra'+(pagas===1?'':'s')+' pagas'+(rows.length?'<br>'+rows.map(r=>esc(r.email)+' · '+esc(r.estado)+(r.monto?' · $'+Number(r.monto).toLocaleString('es-AR'):'')+' · '+esc(String(r.created_at||'').slice(0,10))).join('<br>'):'');
+    }catch(e){ el.textContent='No se pudieron leer las compras.'; }
+  }
+  $('animados-save').onclick=async()=>{ try{ await api('set_config',{clave:'precio_animados',valor:String(val('p-animados')||'30000')}); toast('Precio guardado'); }catch(e){ toast(e.message,true); } };
+  $('cort-dar').onclick=async()=>{ try{ await api('labs_compra_cortesia',{email:val('p-cort-mail'),producto:'animados'}); toast('Cortesía dada'); loadCompras(); }catch(e){ toast(e.message,true); } };
+  $('cort-quitar').onclick=async()=>{ try{ await api('labs_compra_cortesia',{email:val('p-cort-mail'),producto:'animados',activo:false}); toast('Cortesía quitada'); loadCompras(); }catch(e){ toast(e.message,true); } };
   $('precio-save').onclick=async()=>{ try{ await api('set_config',{clave:'precio_labs',valor:String(val('p-precio')||'30000')}); toast('Precio guardado'); }catch(e){ toast(e.message,true); } };
   $('abierto-save').onclick=async()=>{ try{ await api('set_config',{clave:'labs_abierto',valor:chk('p-abierto')?'true':'false'}); toast('Estado guardado'); }catch(e){ toast(e.message,true); } };
 

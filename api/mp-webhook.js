@@ -245,6 +245,30 @@ export default async function handler(req, res) {
       'Content-Type': 'application/json',
     };
 
+    // ══ TRAMA. LABS — desbloqueo aparte (pago único): labsprod|producto|email ══
+    if (parts[0] === 'labsprod') {
+      const producto = parts[1] || '';
+      const email = parts.slice(2).join('|').toLowerCase();
+      if (!producto || !email) return res.status(200).json({ received: true, labs: 'referencia incompleta' });
+      if (esDevolucion) {
+        await fetch(`${process.env.SUPABASE_URL}/rest/v1/labs_compras?mp_payment_id=eq.${encodeURIComponent(String(payment.id))}`, {
+          method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' },
+          body: JSON.stringify({ estado: 'devuelto', updated_at: new Date().toISOString() }),
+        }).catch(() => {});
+        return res.status(200).json({ received: true, refunded: true, origen: 'labsprod' });
+      }
+      const ins = await fetch(`${process.env.SUPABASE_URL}/rest/v1/labs_compras?on_conflict=mp_payment_id`, {
+        method: 'POST', headers: { ...H, Prefer: 'return=minimal,resolution=ignore-duplicates' },
+        body: JSON.stringify({ email, producto, mp_payment_id: String(payment.id), monto: payment.transaction_amount, moneda: payment.currency_id || 'ARS', estado: 'pagado' }),
+      });
+      if (!ins.ok) throw new Error('No se pudo registrar la compra de LABS: ' + ins.status);
+      await fetch(`${process.env.SUPABASE_URL}/rest/v1/notificaciones`, {
+        method: 'POST', headers: { ...H, Prefer: 'return=minimal' },
+        body: JSON.stringify({ para_email: email, tipo: 'sistema', titulo: '🔓 ¡Desbloqueaste Creativos Animados!', cuerpo: 'Tu pago se acreditó. Ya tenés el curso y el agente Reels animados en TRAMA. LABS.', link: '/leccion.html?curso=creativos-animados' }),
+      }).catch(() => {});
+      return res.status(200).json({ received: true, recorded: true, origen: 'labsprod' });
+    }
+
     // ══ DEVOLUCIÓN / contracargo de un pago ══
     if (esDevolucion) {
       // Marcar la conexión (ledger) como devuelta

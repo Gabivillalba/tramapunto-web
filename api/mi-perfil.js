@@ -10,6 +10,7 @@ import { encrypt } from '../lib/mp-crypto.js';
 import { presignPutUrl, buildMediaTarget } from '../lib/r2-presign.js';
 import BIBLIOTECA from './_data/biblioteca.js';
 import { handleEjecutivo, restDb } from '../lib/ejecutivo.js';
+import { LABS_PRODUCTOS, productoDeCurso, productoDeRecurso, preciosProductos, comprasDe } from '../lib/labs-productos.js';
 
 const SB_URL     = process.env.SUPABASE_URL;
 const SB_SERVICE = process.env.SUPABASE_SERVICE_KEY;
@@ -87,6 +88,17 @@ async function labsSubActiva(encEmail) {
   if (!rows || !rows[0]) return false;
   const v = rows[0].vigencia_hasta;
   return !v || new Date(v).getTime() > Date.now();
+}
+
+// Desbloqueo aparte (pago único): si el curso o recurso pertenece a un producto
+// extra, además de la suscripción hace falta haberlo comprado. Devuelve null si
+// no hay bloqueo extra, o { producto, titulo, precio } si falta comprarlo.
+async function labsBloqueoExtra(producto, email, cache) {
+  if (!producto) return null;
+  if (!cache.compras) cache.compras = await comprasDe(email);
+  if (cache.compras.has(producto)) return null;
+  if (!cache.precios) cache.precios = await preciosProductos();
+  return { producto, titulo: LABS_PRODUCTOS[producto].titulo, precio: cache.precios[producto] };
 }
 
 function labsCodigoCert() {
@@ -329,6 +341,7 @@ export default async function handler(req, res) {
   if (req.body && typeof req.body.labs === 'string') {
     try {
       const op = req.body.labs;
+      const xc = {};   // cache de compras/precios de productos extra para este request
 
       // Estado de suscripción + progreso de un curso (para armar el player)
       if (op === 'estado') {
@@ -351,10 +364,12 @@ export default async function handler(req, res) {
         const hechasSet = new Set(hechas.map((h) => h.leccion_id));
         const certBy = {}; certs.forEach((c) => { certBy[c.curso_id] = c.codigo; });
         const cnt = {}; lecs.forEach((l) => { if (!cnt[l.curso_id]) cnt[l.curso_id] = { t: 0, h: 0, v: 0 }; cnt[l.curso_id].t++; if (l.video_url) cnt[l.curso_id].v++; if (hechasSet.has(l.id)) cnt[l.curso_id].h++; });
-        const out = cursos.map((c) => {
+        const out = [];
+        for (const c of cursos) {
           const k = cnt[c.id] || { t: 0, h: 0, v: 0 };
-          return { id: c.id, slug: c.slug, titulo: c.titulo, subtitulo: c.subtitulo, nivel: c.nivel, portada_url: c.portada_url, duracion_min: c.duracion_min, gratis: c.gratis, lecciones: k.t, completadas: k.h, pct: k.t ? Math.round((k.h * 100) / k.t) : 0, certificado: certBy[c.id] || null, pendiente: !k.v };
-        });
+          const extra = await labsBloqueoExtra(productoDeCurso(c.slug), email, xc);
+          out.push({ id: c.id, slug: c.slug, titulo: c.titulo, subtitulo: c.subtitulo, nivel: c.nivel, portada_url: c.portada_url, duracion_min: c.duracion_min, gratis: c.gratis, lecciones: k.t, completadas: k.h, pct: k.t ? Math.round((k.h * 100) / k.t) : 0, certificado: certBy[c.id] || null, pendiente: !k.v, bloqueo_extra: extra });
+        }
         return res.status(200).json({ ok: true, suscripcion: activa ? 'activa' : 'inactiva', vigencia_hasta: sub ? sub.vigencia_hasta : null, cursos: out, certificados: certs });
       }
 
@@ -375,15 +390,18 @@ export default async function handler(req, res) {
         if (!cur) cur = (await sbGet(`cursos?id=eq.${encodeURIComponent(lec.curso_id)}&limit=1&select=id,slug,titulo,gratis`))[0];
         const temario = (await sbGet(`lecciones?curso_id=eq.${encodeURIComponent(cur.id)}&select=id,orden,titulo,duracion_seg,es_preview&order=orden.asc`)) || [];
         const hechas = new Set(((await sbGet(`progreso_lecciones?email=eq.${enc}&completado=is.true&select=leccion_id`)) || []).map((h) => h.leccion_id));
-        const puede = (l) => activa || (cur && cur.gratis) || l.es_preview;
+        // Curso con desbloqueo aparte: hace falta la suscripción Y la compra.
+        const extra = await labsBloqueoExtra(productoDeCurso(cur.slug), email, xc);
+        const puede = (l) => (activa && !extra) || (cur && cur.gratis) || l.es_preview;
+        const noPuede = () => (activa && extra)
+          ? res.status(402).json({ error: `Este curso se desbloquea aparte de la suscripción`, necesitaCompra: true, producto: extra.producto, precio: extra.precio, titulo: extra.titulo, curso_slug: cur.slug })
+          : res.status(402).json({ error: 'Necesitás la suscripción de TRAMA. LABS', necesitaSuscripcion: true, ...(extra ? { producto: extra.producto, precio: extra.precio } : {}) });
         if (!lec) {
           const elegida = temario.find((l) => puede(l) && !hechas.has(l.id)) || temario.find((l) => puede(l));
-          if (!elegida) return res.status(402).json({ error: 'Necesitás la suscripción de TRAMA. LABS', necesitaSuscripcion: true });
+          if (!elegida) return noPuede();
           lec = (await sbGet(`lecciones?id=eq.${encodeURIComponent(elegida.id)}&limit=1&select=*`))[0];
         }
-        if (!puede(lec)) {
-          return res.status(402).json({ error: 'Necesitás la suscripción de TRAMA. LABS', necesitaSuscripcion: true });
-        }
+        if (!puede(lec)) return noPuede();
         // Recursos: la lección guarda slugs; se resuelven contra el banco (solo título + id)
         const slugs = (Array.isArray(lec.recursos) ? lec.recursos : []).map((r) => (r && r.slug) || r).filter(Boolean);
         let recursos = [];
@@ -407,6 +425,7 @@ export default async function handler(req, res) {
           ok: true,
           suscripcion: activa ? 'activa' : 'inactiva',
           curso: { id: cur.id, slug: cur.slug, titulo: cur.titulo },
+          bloqueo_extra: extra,
           temario: temario.map((l) => ({ id: l.id, orden: l.orden, titulo: l.titulo, duracion_seg: l.duracion_seg, completada: hechas.has(l.id), bloqueada: !puede(l) })),
           leccion: { id: lec.id, titulo: lec.titulo, descripcion: lec.descripcion, contenido: lec.contenido || '', video_url: lec.video_url, duracion_seg: lec.duracion_seg, recursos, completada: hechas.has(lec.id) },
           alumno: { nombre: nombreAlumno },
@@ -420,10 +439,14 @@ export default async function handler(req, res) {
         if (!id) return res.status(400).json({ error: 'Falta la lección' });
         const lec = (await sbGet(`lecciones?id=eq.${encodeURIComponent(id)}&limit=1&select=id,curso_id,es_preview`))[0];
         if (!lec) return res.status(404).json({ error: 'Lección no encontrada' });
-        const cur = (await sbGet(`cursos?id=eq.${encodeURIComponent(lec.curso_id)}&limit=1&select=id,titulo,gratis`))[0];
+        const cur = (await sbGet(`cursos?id=eq.${encodeURIComponent(lec.curso_id)}&limit=1&select=id,slug,titulo,gratis`))[0];
         const abierta = lec.es_preview || (cur && cur.gratis);
         if (!abierta && !(await labsSubActiva(enc))) {
           return res.status(402).json({ error: 'Necesitás la suscripción', necesitaSuscripcion: true });
+        }
+        if (!abierta) {
+          const extra = await labsBloqueoExtra(productoDeCurso(cur && cur.slug), email, xc);
+          if (extra) return res.status(402).json({ error: 'Este curso se desbloquea aparte de la suscripción', necesitaCompra: true, producto: extra.producto, precio: extra.precio });
         }
 
         // ¿Ya estaba completada? (para no re-sumar puntos)
@@ -481,10 +504,12 @@ export default async function handler(req, res) {
             if (!deSlug[s].includes(l.curso_id)) deSlug[s].push(l.curso_id);
           });
         });
-        const recursos = banco.map((b) => {
+        const recursos = [];
+        for (const b of banco) {
           const ids = (deSlug[b.slug] || []).sort((a, z) => (curOrd[a] || 0) - (curOrd[z] || 0));
-          return { id: b.id, titulo: b.titulo, descripcion: b.descripcion || '', tipo: b.tipo || '', disponible: !!(b.publicado && b.archivo_url), cursos: ids.map((i) => curTit[i]) };
-        });
+          const extra = await labsBloqueoExtra(productoDeRecurso(b.slug), email, xc);
+          recursos.push({ id: b.id, titulo: b.titulo, descripcion: b.descripcion || '', tipo: b.tipo || '', disponible: !!(b.publicado && b.archivo_url), cursos: ids.map((i) => curTit[i]), bloqueo_extra: extra });
+        }
         return res.status(200).json({ ok: true, suscripcion: activa ? 'activa' : 'inactiva', recursos });
       }
 
@@ -492,8 +517,11 @@ export default async function handler(req, res) {
       if (op === 'recurso') {
         if (!(await labsSubActiva(enc))) return res.status(402).json({ error: 'Necesitás la suscripción', necesitaSuscripcion: true });
         const id = String(req.body.recurso_id || '');
-        const r = (await sbGet(`recursos_banco?id=eq.${encodeURIComponent(id)}&publicado=is.true&limit=1&select=titulo,archivo_url,tipo`))[0];
+        const r = (await sbGet(`recursos_banco?id=eq.${encodeURIComponent(id)}&publicado=is.true&limit=1&select=slug,titulo,archivo_url,tipo`))[0];
         if (!r) return res.status(404).json({ error: 'Recurso no encontrado' });
+        const extra = await labsBloqueoExtra(productoDeRecurso(r.slug), email, xc);
+        if (extra) return res.status(402).json({ error: 'Este recurso se desbloquea aparte de la suscripción', necesitaCompra: true, producto: extra.producto, precio: extra.precio, titulo: extra.titulo });
+        delete r.slug;
         return res.status(200).json({ ok: true, recurso: r, marca_agua: `${email} · Propiedad de TRAMA.` });
       }
 

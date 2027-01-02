@@ -546,6 +546,7 @@ h1,h2{letter-spacing:-.01em}
       +'<span class="ctitle">'+tapa(c.titulo)+'</span></div>'
       +'<div class="card-body"><h3>'+esc(c.titulo)+'</h3><p>'+esc(c.subtitulo||c.descripcion||'')+'</p>'
       +'<div class="meta">'+meta+'</div>'
+      +(c.extra&&c.extra.precio?'<p class="extra-pago" style="margin:8px 0 0;font-size:13px;color:#C8FF1A">Suscripción + pago único de $'+Number(c.extra.precio).toLocaleString('es-AR')+'</p>':'')
       +(c.pendiente?'<span class="card-link">Pendiente de carga</span>':'<a href="/leccion.html?curso='+encodeURIComponent(c.slug)+'" class="card-link">'+(c.preview?'Ver la clase gratis':'Empezar')+'</a>')+'</div></article>';
   };
   fetch('/api/precios?labs=catalogo').then(r=>r.ok?r.json():null).then(d=>{
